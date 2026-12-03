@@ -3,7 +3,7 @@
 // /roadmap/: where the project is, what M2 and M1 proved, what exists, what merged, what is left, what is measured, and what comes after 1.0.
 // Facts: docs/content-inventory.md sections 3.11, 9 and 10 (state as of product origin/main c3262d17, 2026-12-03).
 // Built is not the same as usable: there is no installer, and the app itself is verified on Windows only.
-// GAP-01 and GAP-02 (partly closed): the recording and stills are from the M1 test run, not a designed screenshot set.
+// GAP-01 and GAP-02 (partly closed): the recording and stills are of the real app on 3 December (scripts/capture-app/), with generated test media, not a designed screenshot set.
 import '../../styles/area-s3.css';
 import '../../styles/area-progress.css';
 import BaseLayout from '../../layouts/BaseLayout.astro';
@@ -103,7 +103,7 @@ const BLOB = `${LINKS.repo}/blob/main`;
     </p>
   </Section>
 
-  <Section id="real-editor" tone="raised" eyebrow="The real editor" title="This is the app, not a mock-up" lede="A recording of the editor doing the M1 run, made by the test itself on 25 November. The editor has grown a lot since, and a new recording is still to come. The home page hero is still a labelled design preview.">
+  <Section id="real-editor" tone="raised" eyebrow="The real editor" title="This is the app, not a mock-up" lede="A recording and stills of the editor at the end of Phase 2, made on 3 December by a script that drives the app like a person. Every clip is generated test media, not footage. The home page hero is still a labelled design preview.">
     <RealEditor idPrefix="roadmap" />
   </Section>
 

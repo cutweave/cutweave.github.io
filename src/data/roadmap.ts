@@ -386,7 +386,7 @@ export const MERGED_P1_LATE: MergedGroup[] = [
     title: 'M1 acceptance',
     items: [
       { wp: 'WP-1O.04', title: 'M1 exit suite', text: 'just m1-gate: UI cut and 1080p export, a scripted MCP agent with a byte-identical export, 40 crash trials, golden frames and parity. Evidence in docs/milestones/m1-evidence.', date: '2026-11-25', commits: ['1215877'] },
-      { wp: 'Demo', title: 'Recorded M1 run', text: 'just m1-demo records the M1 UI run as a video. It is the clip on the home page.', date: '2026-11-25', commits: ['b0d7281'] },
+      { wp: 'Demo', title: 'Recorded M1 run', text: 'just m1-demo records the M1 UI run as a video. It was the clip on the home page until 3 December, when a recording of the Phase 2 editor replaced it.', date: '2026-11-25', commits: ['b0d7281'] },
       { wp: 'WP-1O.01', title: 'Golden-frame infrastructure', text: 'Reference frames for the software, NVIDIA and AMD adapters, with a negative test that must fail.', date: '2026-11-25', commits: ['d97d283'] },
       { wp: 'WP-1O.05', title: 'User-flow end-to-end suite', text: 'Flows driven like a person: real input, real dialogs (ADR-0018).', date: '2026-11-24', commits: ['7ef8da2'] },
       { wp: 'WP-1O.03', title: 'MCP conformance suite', text: 'Stdio and HTTP, both MCP revisions, live output-schema validation and a scripted agent.', date: '2026-11-24', commits: ['8a0372b'] },

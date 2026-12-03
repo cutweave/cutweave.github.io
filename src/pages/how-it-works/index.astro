@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // /how-it-works/: "One engine, many clients". Architecture for developers (docs/site-plan.md §4, work package S2).
 // Facts: docs/content-inventory.md §8, §9 (status as of product origin/main c3262d17, 2026-12-03).
-// Gaps: GAP-09 (partly closed: the budgets are the formal M2 run on one Windows machine; other numbers are informal; see EngineFacts), GAP-19 (partly closed: the golden frames are synthetic test
+// Gaps: GAP-01 (two stills of the real app from 3 December, generated test media), GAP-09 (partly closed: the budgets are the formal M2 run on one Windows machine; other numbers are informal; see EngineFacts), GAP-19 (partly closed: the golden frames are synthetic test
 // cards, and the M1 frames are renders of self-generated test clips, not footage; sources in src/assets/README.md), GAP-08 (generated references are
 // linked on GitHub, not on a docs site).
 import '../../styles/area-progress.css';
@@ -10,6 +10,7 @@ import contactSheet from '../../assets/render/contact-sheet.png';
 import pipRotated from '../../assets/render/pip-rotated-cropped.png';
 import m1Frame30 from '../../assets/render/m1-f00030.webp';
 import m1Frame255 from '../../assets/render/m1-f00255.webp';
+import { REAL_APP_LABEL, TITLE_STILL, VERTICAL_STILL } from '../../data/app-media';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Container from '../../components/ui/Container.astro';
 import Section from '../../components/ui/Section.astro';
@@ -88,6 +89,22 @@ import { STACK, DOC_LINKS } from '../../data/engine-facts';
         <p class="chip"><span class="measured">Measured in a work package test</span> <span class="foot">Informal, one dev machine. Formal runs pending.</span></p>
       </li>
     </ul>
+
+    <div class="renders">
+      <h3 class="renders-title">The same pipeline in the app</h3>
+      <p class="renders-lede">Two stills of the real app on 3 December, from the scripted recordings on the home page. The preview is drawn by the production compositor: a title from the text engine over a picture in picture, and a 9:16 sequence whose bars are filled with a blurred copy of the picture. The clips are generated test media.</p>
+      <div class="figs">
+        {[TITLE_STILL, VERTICAL_STILL].map((s) => (
+          <figure class="fig fig-app">
+            <img src={s.img.src} width={s.img.width} height={s.img.height} alt={s.alt} loading="lazy" decoding="async" />
+            <figcaption>
+              <span class="measured">{REAL_APP_LABEL}</span>
+              <span class="cap">{s.cap}</span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    </div>
 
     <div class="renders">
       <h3 class="renders-title">Frames from decoded clips, in the M1 gate</h3>
@@ -230,6 +247,7 @@ import { STACK, DOC_LINKS } from '../../data/engine-facts';
     flex: 1 1 var(--progress-figure-max);
   }
   .fig-wide { max-width: var(--progress-figure-wide-max); flex-basis: var(--progress-figure-wide-max); }
+  .fig-app { max-width: var(--progress-still-max); flex-basis: var(--progress-still-max); }
   .fig :global(img) { display: block; width: 100%; height: auto; border: var(--border-thin) solid var(--border-default); border-radius: var(--radius-md); }
   .fig figcaption { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1-5); }
   .cap { color: var(--text-secondary); font-size: 14px; line-height: 21px; }
