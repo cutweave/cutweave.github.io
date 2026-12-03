@@ -16,6 +16,7 @@ import ProposalFlow from '../../components/agents/ProposalFlow.astro';
 import BudgetTiers from '../../components/agents/BudgetTiers.astro';
 import AgentKit from '../../components/agents/AgentKit.astro';
 import RealRun from '../../components/agents/RealRun.astro';
+import AgentLive from '../../components/agents/AgentLive.astro';
 import SameCut from '../../components/agents/SameCut.astro';
 import DogfoodEdits from '../../components/agents/DogfoodEdits.astro';
 import ConnectClients from '../../components/agents/ConnectClients.astro';
@@ -70,6 +71,15 @@ const spikeSteps = ['media_import', 'timeline_insert', 'clip_split', 'render_fra
 
   <Section id="demo" tone="raised" eyebrow="Watch it work" title="Watch an agent edit" lede="A scripted session about the plan: tool names are real or planned, values are invented. Captions, silence removal and the proposal flow are planned.">
     <AgentDemo id="agents-demo" />
+  </Section>
+
+  <Section
+    id="live"
+    eyebrow="Built today"
+    title="An agent edits the project you have open"
+    lede="cutweave mcp --attach connects an MCP client to the engine of the open window, so you and the agent edit one project. In this recording a short script plays the agent: it places and trims clips, adds a picture in picture, music and a title, and moves your playhead, and the window shows each change as it lands."
+  >
+    <AgentLive idPrefix="agents-live" />
   </Section>
 
   <Section

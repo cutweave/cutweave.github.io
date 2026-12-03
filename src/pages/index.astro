@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Landing page (docs/site-plan.md section 5, work package S4). One h1 (in HomeHero); every section has an id.
 // Sections alternate default and raised tones. Facts: docs/content-inventory.md (status as of product origin/main c3262d17, 2026-12-03).
-// Gaps: GAP-01 and GAP-02 (partly closed by the M1 recording), GAP-03, GAP-09 (partly closed by the formal M2 run).
+// Gaps: GAP-01 and GAP-02 (partly closed by the 3 December recordings of the real app, scripts/capture-app/), GAP-03, GAP-09 (partly closed by the formal M2 run).
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Section from '../components/ui/Section.astro';
 import Button from '../components/ui/Button.astro';
@@ -18,6 +18,7 @@ import CreatorVignettes from '../components/home/CreatorVignettes.astro';
 import AiLockIn from '../components/home/AiLockIn.astro';
 import Faq from '../components/home/Faq.astro';
 import RealEditor from '../components/home/RealEditor.astro';
+import AgentLive from '../components/agents/AgentLive.astro';
 import { LINKS } from '../site';
 import { AS_OF, MERGED_P2, MERGED_P3 } from '../data/roadmap';
 
@@ -34,11 +35,11 @@ const latest = LATEST_IDS.map((id) => allMerged.find((m) => m.wp === id)).filter
   <Section
     id="real-editor"
     eyebrow="The real editor today"
-    title="This is the app, recorded by its own test"
-    lede="The M1 test drives the real editor: it imports three clips, cuts them and exports a 1080p MP4, and this recording comes from it. The editor has grown a lot since. It runs from source on Windows, and there is no download yet."
+    title="This is the app, recorded on 3 December"
+    lede="A script drives the real editor like a person: it plays a project, makes a ripple trim, keys a picture in picture and shapes its curve in the graph editor, watches the mixer, and exports. Every clip is generated test media. It runs from source on Windows, and there is no download yet."
   >
     <RealEditor stills={false} idPrefix="home" />
-    <div class="more"><Button href="/roadmap/#real-editor" iconEnd="arrow-right">See stills and what M1 proved</Button></div>
+    <div class="more"><Button href="/roadmap/#real-editor" iconEnd="arrow-right">See stills of the editor</Button></div>
   </Section>
 
   <Section
@@ -48,6 +49,12 @@ const latest = LATEST_IDS.map((id) => allMerged.find((m) => m.wp === id)).filter
     title="One editor. You and your agent on the same timeline."
   >
     <Pillars />
+    <div id="agent-live" class="live">
+      <h3 class="live-title">Watch an agent edit the project you have open</h3>
+      <p class="live-lede">An MCP client attaches to the engine of the open window and edits the same project: clips, a picture in picture, music and a title. The window shows each change as it lands. The client is a short script standing in for an agent.</p>
+      <AgentLive idPrefix="home-agent" />
+      <div class="more"><Button href="/agents/#live" iconEnd="arrow-right">How agents work in Cutweave</Button></div>
+    </div>
   </Section>
 
   <Section
@@ -150,6 +157,9 @@ const latest = LATEST_IDS.map((id) => allMerged.find((m) => m.wp === id)).filter
 
 <style>
   .more { margin-top: var(--stack-lg); }
+  .live { margin-top: var(--space-12); }
+  .live-title { font-size: var(--display-card-size); line-height: 28px; font-weight: 650; margin-bottom: var(--space-3); }
+  .live-lede { max-width: var(--prose-max); color: var(--text-secondary); margin-bottom: var(--space-6); }
   .latest { margin-top: var(--space-8); max-width: var(--prose-max); }
   .latest-title { font-size: var(--display-card-size); line-height: 28px; font-weight: 650; margin-bottom: var(--space-3); }
   .latest-list { display: flex; flex-direction: column; gap: var(--space-2); color: var(--text-secondary); }

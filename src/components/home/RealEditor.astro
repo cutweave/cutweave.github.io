@@ -1,35 +1,24 @@
 ---
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * RealEditor: the real Cutweave editor today, from the M1 test run. A short recording (no autoplay, muted,
- * controls, preload none, poster) and three stills cut from it, with the honest label
- * "Real app, recorded by the M1 test run, pre-alpha, Windows".
- * The clips in the recording are self-generated test media (testdata/corpus.toml, `self-generated`).
- * Sources are in src/assets/README.md. Closes part of GAP-01 and GAP-02: it is a test recording, not a
- * designed screenshot set, and there is no sample project yet.
+ * RealEditor: the real Cutweave editor today. A silent recording of the app (no autoplay, muted, controls, preload none,
+ * poster) and stills, with the honest label "Real app, recorded 3 December 2026, pre-alpha, Windows. Footage: generated
+ * test media". The app was driven by a Playwright script like a person (scripts/capture-app/); every clip in it was
+ * generated with FFmpeg's lavfi sources (scripts/capture-app/media-commands.txt). Sources are in src/assets/README.md.
+ * Closes more of GAP-01 and GAP-02: still a test recording, not a sample project with real footage.
  * Props:
- *  - stills?: boolean   show the three stills under the video (default true)
+ *  - stills?: boolean   show the stills under the video (default true)
  *  - idPrefix?: string  prefix for ids when the component is used twice on a page
  */
 import '../../styles/area-s3.css';
 import '../../styles/area-progress.css';
-import editorPreview from '../../assets/app/editor-preview.webp';
-import exportProgress from '../../assets/app/export-progress.webp';
-import exportComplete from '../../assets/app/export-complete.webp';
+import { EDITOR_STILLS, EDITOR_VIDEO, REAL_APP_LABEL } from '../../data/app-media';
 
 interface Props {
   stills?: boolean;
   idPrefix?: string;
 }
 const { stills = true, idPrefix = 'real' } = Astro.props;
-const LABEL = 'Real app, recorded by the M1 test run, pre-alpha, Windows';
-const DESCRIPTION =
-  'A 14-second silent screen recording of the Cutweave editor on Windows. Three self-generated test clips are imported into the media bin. Two are placed on the timeline, and a clip’s duration is typed into the inspector while the preview shows color bars. After a split and a move, the timeline holds four clips. The export dialog opens, a progress dialog counts to 100 percent, and the app reports Export complete: 360 frames, 12 seconds.';
-const shots = [
-  { img: editorPreview, label: 'Cutting', alt: 'The Cutweave editor with the media bin on the left holding three test clips, the preview in the middle showing color bars at 00:00:04:00, the inspector on the right with a duration being typed, and two clips on the timeline below.', cap: 'Importing and cutting: three test clips in the bin, two on the timeline, and a duration typed into the inspector.' },
-  { img: exportProgress, label: 'Exporting', alt: 'The editor with four clips on the video track and three audio clips below, and a dialog reading Exporting M1 cut.mp4 at 48 percent, 78.7 frames per second, about 2 seconds left.', cap: 'Exporting: four clips on the timeline, and the export dialog at 48%, 78.7 fps.' },
-  { img: exportComplete, label: 'Done', alt: 'The same timeline with a notice reading Export complete, M1 cut.mp4, exported 360 frames, 12 seconds, with libx264.', cap: 'Done: 360 frames, 12.00 s, encoded with libx264 in software.' },
-];
 ---
 <div class="real">
   <figure class="video">
@@ -39,29 +28,29 @@ const shots = [
       muted
       playsinline
       preload="none"
-      width="1280"
-      height="800"
-      poster="/media/m1-demo-poster.webp"
+      width={EDITOR_VIDEO.width}
+      height={EDITOR_VIDEO.height}
+      poster={EDITOR_VIDEO.poster}
       aria-describedby={`${idPrefix}-desc`}
     >
-      <source src="/media/m1-demo.webm" type="video/webm" />
-      <p>Your browser cannot play this video. It is a silent 14-second recording of the editor: <a href="/media/m1-demo.webm">download the WebM file</a>.</p>
+      <source src={EDITOR_VIDEO.src} type="video/webm" />
+      <p>Your browser cannot play this video. It is a silent {EDITOR_VIDEO.seconds}-second recording of the editor: <a href={EDITOR_VIDEO.src}>download the WebM file</a>.</p>
     </video>
     <figcaption>
-      <span class="label">{LABEL}</span>
-      <span id={`${idPrefix}-desc`} class="desc">{DESCRIPTION}</span>
-      <span class="foot">The clips are self-generated test media: color bars with a burned-in timecode. This is a test recording, not a sample project, and there is no download yet.</span>
+      <span class="label">{REAL_APP_LABEL}</span>
+      <span id={`${idPrefix}-desc`} class="desc">{EDITOR_VIDEO.description}</span>
+      <span class="foot">{EDITOR_VIDEO.foot}</span>
     </figcaption>
   </figure>
 
   {stills && (
-    <ul class="stills" aria-label="Stills from the recording">
-      {shots.map((s) => (
+    <ul class="stills" aria-label="Stills of the editor">
+      {EDITOR_STILLS.map((s) => (
         <li>
           <figure class="still">
             <img src={s.img.src} width={s.img.width} height={s.img.height} alt={s.alt} loading="lazy" decoding="async" />
             <figcaption>
-              <span class="label">{LABEL}</span>
+              <span class="label">{REAL_APP_LABEL}</span>
               <span class="desc">{s.cap}</span>
             </figcaption>
           </figure>
