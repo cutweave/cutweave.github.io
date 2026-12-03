@@ -6,7 +6,7 @@
 // same project with MCP tools while the window shows each change live: clips placed and trimmed,
 // a picture in picture, a music bed, a title from the text engine (text.add), a marker, and the
 // playhead moved to show the title. The person then plays it. Every MCP call and its time go to
-// `<out>/agent-calls.json` for the captions; the render_frame picture to `<out>/agent-frame.jpg`.
+// `<out>/agent-calls.json` for the captions.
 import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import path from "node:path";
@@ -136,7 +136,10 @@ function idNamed(value: unknown, prefix: string, name: string): string {
   for (const o of objects(value)) {
     const id = o.id;
     if (typeof id !== "string" || !id.startsWith(prefix)) continue;
-    if (Object.values(o).some((v) => v === name)) return id;
+    // Names from the document come wrapped as untrusted text: `{ untrusted: true, text }`.
+    const named = (v: unknown) =>
+      v === name || (v !== null && typeof v === "object" && (v as { text?: unknown }).text === name);
+    if (Object.values(o).some(named)) return id;
   }
   throw new Error(`no ${prefix} named ${name} in ${JSON.stringify(value).slice(0, 800)}`);
 }
@@ -258,19 +261,17 @@ test("site capture: an agent edits while you watch", async () => {
       { sequence: seqId, t: sec(19), label: "Agent: check this cut" },
       "timeline_add_marker  'Agent: check this cut' at 19 s",
     );
-    await step("view_set", { patch: { playhead: "2.5s" } }, "view_set  moves your playhead to 2.5 s to show the title", 1800);
+    // At this pin a paused frame in the app does not draw text yet (the title shows in playback),
+    // so the caption does not promise it.
+    await step("view_set", { patch: { playhead: "2.5s" } }, "view_set  moves your playhead to 2.5 s", 1600);
     await still(page, "21-agent-after");
-    const frame = await mcp.call("render_frame", { t: "2.5s" });
-    for (const block of ((frame.result as { content?: { type: string; data?: string }[] }).content ?? [])) {
-      if (block.type === "image" && block.data !== undefined) {
-        writeFileSync(path.join(OUT, "agent-frame-2.5s.jpg"), Buffer.from(block.data, "base64"));
-      }
-    }
     scenes.mark("agent-end");
 
     // ---- the person plays what the agent made ---------------------------------------------------
     await clickOn(page, page.getByRole("button", { name: "Play", exact: true }));
-    await beat(page, 3800);
+    await beat(page, 3300);
+    await still(page, "22-agent-playing");
+    await beat(page, 600);
     await clickOn(page, page.getByRole("button", { name: "Pause", exact: true }));
     await beat(page, 800);
     scenes.mark("end");

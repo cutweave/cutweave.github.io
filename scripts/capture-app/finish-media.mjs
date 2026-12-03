@@ -80,19 +80,26 @@ const AGENT = {
 };
 if (AGENT.cut !== null && existsSync(AGENT.raw) && font) {
   const { calls } = JSON.parse(readFileSync(join(input, 'agent-calls.json'), 'utf8'));
+  const { marks } = JSON.parse(readFileSync(join(input, 'agent-scenes.json'), 'utf8'));
   const [a, b] = AGENT.cut;
-  const fontPath = font.replace(/\\/g, '/').replace(/^([A-Za-z]):/, '$1\\:');
-  const esc = (t) => t.replace(/\\/g, '\\\\').replace(/'/g, '\u2019').replace(/:/g, '\\:').replace(/%/g, '\\%');
-  const band = 64;
-  const draws = [
-    `drawtext=fontfile='${fontPath}':text='MCP agent':x=24:y=800+(${band}-text_h)/2:fontsize=17:fontcolor=0x6aa5ff`,
+  const agentEnd = marks.find((m) => m.name === 'agent-end').at - AGENT.offset;
+  // Captions, in raw-recording time: who acts, and what. The tool calls come from the client's own log.
+  const captions = [
+    { at: a, who: 'MCP agent', color: '0x7fb0ff', text: 'cutweave mcp --attach  connects to the engine of this window' },
+    ...calls.map((c) => ({ at: c.at - AGENT.offset, who: 'MCP agent', color: '0x7fb0ff', text: c.caption })),
+    { at: agentEnd, who: 'You', color: '0xf2b134', text: 'press Play: the title, the picture in picture and the music play' },
   ];
-  calls.forEach((c, i) => {
-    const from = c.at - AGENT.offset - a;
-    const to = i + 1 < calls.length ? calls[i + 1].at - AGENT.offset - a : b - a;
-    draws.push(
-      `drawtext=fontfile='${fontPath}':text='${esc(c.caption)}':x=150:y=800+(${band}-text_h)/2:fontsize=17:fontcolor=0xf2f2f2:enable='between(t,${from.toFixed(2)},${to.toFixed(2)})'`,
-    );
+  const fontPath = font.replace(/\\/g, '/').replace(/^([A-Za-z]):/, '$1\\:');
+  const esc = (t) => t.replace(/\\/g, '\\\\').replace(/'/g, '\u2019').replace(/:/g, '\\:');
+  const band = 64;
+  const draws = [];
+  captions.forEach((c, i) => {
+    const from = Math.max(0, c.at - a);
+    const to = i + 1 < captions.length ? captions[i + 1].at - a : b - a;
+    const on = `enable='gte(t,${from.toFixed(2)})*lt(t,${to.toFixed(2)})'`;
+    const y = `800+(${band}-text_h)/2`;
+    draws.push(`drawtext=fontfile='${fontPath}':text='${esc(c.who)}':x=24:y=${y}:fontsize=17:fontcolor=${c.color}:expansion=none:${on}`);
+    draws.push(`drawtext=fontfile='${fontPath}':text='${esc(c.text)}':x=150:y=${y}:fontsize=17:fontcolor=0xf2f2f2:expansion=none:${on}`);
   });
   const graph = `[0:v]trim=${a}:${b},setpts=PTS-STARTPTS,pad=1280:${800 + band}:0:0:color=0x141416,${draws.join(',')},fps=30[v]`;
   const out = join(media, 'agent-live.webm');

@@ -16,7 +16,7 @@ cd "$wt"
 export CAPTURE_DEMO="$wt/.tmp/Demo" CAPTURE_OUT="$wt/.tmp/capture-out"
 # A fresh project each run (the media stays).
 case "$spec" in
-  site-editor) rm -rf "$CAPTURE_DEMO/Demo reel" ;;
+  site-editor) rm -rf "$CAPTURE_DEMO/Demo reel" "$CAPTURE_DEMO/Vertical short" ;;
   site-agent) rm -rf "$CAPTURE_DEMO/Agent demo" ;;
 esac
 video=""

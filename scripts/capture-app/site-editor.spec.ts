@@ -48,25 +48,41 @@ import {
 
 const BOUND = { timeout: 30_000 };
 
-/** View > Panels > `name` (it toggles), with glided clicks. */
+/** The middle of an element. */
+async function centreOf(target: Locator): Promise<{ x: number; y: number }> {
+  const box = await target.boundingBox();
+  if (box === null) throw new Error("not on screen");
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/**
+ * View > Panels > `name` (it toggles). The pointer moves as a hand does in a menu: down the open
+ * menu first, then across into the submenu, so it never crosses another menu's title (the menu
+ * bar switches menus on hover).
+ */
 async function togglePanel(page: Page, name: string): Promise<void> {
-  await clickOn(
-    page,
+  const view = await centreOf(
     page
       .getByRole("menubar", { name: "Application menu" })
       .getByRole("menuitem", { name: "View", exact: true }),
   );
-  // Panels opens on hover; a click opens it when the hover did not.
-  const panels = page.getByRole("menu", { name: "View" }).getByRole("menuitem", { name: "Panels" });
-  const box = await panels.boundingBox();
-  if (box === null) throw new Error("no Panels item");
-  await glide(page, box.x + box.width / 2, box.y + box.height / 2);
+  await clickAt(page, view.x, view.y);
+  const panelsItem = page.getByRole("menu", { name: "View" }).getByRole("menuitem", { name: "Panels" });
+  await expect(panelsItem).toBeVisible();
+  const panels = await centreOf(panelsItem);
+  await glide(page, view.x, panels.y);
+  await glide(page, panels.x, panels.y, 8);
   const list = page.getByRole("menu", { name: "Panels" });
   await expect(list)
     .toBeVisible({ timeout: 1500 })
-    .catch(() => page.mouse.click(box.x + box.width / 2, box.y + box.height / 2));
+    .catch(() => page.mouse.click(panels.x, panels.y));
   await expect(list).toBeVisible();
-  await clickOn(page, list.getByRole("menuitemcheckbox", { name, exact: true }));
+  const item = await centreOf(list.getByRole("menuitemcheckbox", { name, exact: true }));
+  const listBox = await list.boundingBox();
+  if (listBox === null) throw new Error("no Panels menu");
+  await glide(page, listBox.x + 12, panels.y, 8);
+  await glide(page, listBox.x + 12, item.y, 8);
+  await clickAt(page, item.x, item.y);
   await expect(page.getByRole("menu")).toHaveCount(0);
 }
 
@@ -290,7 +306,7 @@ test("site capture: the editor", async () => {
       const x7 = 560 / 1920;
       const key = graphAt(gr, 7, x7);
       await clickAt(page, key.x, key.y);
-      await expect(gpanel.getByRole("textbox", { name: "Time" })).toHaveValue("00:00:07:00");
+      await expect(gpanel.getByRole("textbox", { name: "Time" })).toHaveValue(/^00:00:07:0/);
       await beat(page, 300);
       await clickOn(page, gpanel.getByRole("button", { name: "Bezier", exact: true }));
       await beat(page, 500);
@@ -372,29 +388,38 @@ test("site capture: the editor", async () => {
       await expect(settings).toBeHidden();
     });
 
+    // A second project for the vertical stills (the helpers read a project's first sequence).
+    await shortcut(app, "Control+S");
+    await expect(dirtyDot(page)).toBeHidden();
     await optional("vertical sequence", async () => {
-      await clickOn(page, page.getByRole("button", { name: "Add or open a sequence" }));
-      await clickOn(
-        page,
-        page
-          .getByRole("menu", { name: "Add or open a sequence" })
-          .getByRole("menuitem", { name: "9:16 (1080 × 1920)" }),
-      );
-      await expect(page.getByRole("tablist", { name: "Sequences" }).getByRole("tab")).toHaveCount(2);
-      await editorCaughtUp(page);
+      await createProject(app, page, "Vertical short", DEMO);
+      await importWithButton(app, page, [
+        work.file("aurora_1080p30.mp4"),
+        work.file("cellauto_vertical_1080x1920.mp4"),
+      ]);
       await dropAt(page, "aurora_1080p30.mp4", "V1", 0);
       await expect.poll(async () => (await layout(page))[0]?.clips.length ?? 0, BOUND).toBe(1);
       await editorCaughtUp(page);
       await dropAt(page, "cellauto_vertical_1080x1920.mp4", "V1", 12);
+      await expect.poll(async () => (await layout(page))[0]?.clips.length ?? 0, BOUND).toBe(2);
       await editorCaughtUp(page);
       await clickOn(page, timelineTools(page).getByRole("button", { name: "Zoom to fit", exact: true }));
       await viewSettled(page);
-      // Nothing selected: the Sequence section; a blurred copy of the picture fills the bars.
-      const vg = await timelineGeometry(page);
       await playheadTo(page, 5);
-      await clickAt(page, xAt(vg, sec(30)), laneY(vg, "V1"));
+      // Nothing selected: the Sequence section. 1080 x 1920, then a blurred copy of the picture
+      // fills the bars.
+      const vg = await timelineGeometry(page);
+      await dismissNotes(page);
+      // The right-hand group shows the Exports tab since the export: bring the Inspector back.
+      await clickOn(page, page.getByRole("tab", { name: "Inspector", exact: true }));
+      await clickAt(page, vg.box.x + vg.box.width / 2, vg.box.y + vg.box.height - 24);
       const panel = page.getByTestId("sequence-inspector");
       await expect(panel).toBeVisible(BOUND);
+      await typeInto(page, panel.getByRole("spinbutton", { name: "Width" }), "1080");
+      await editorCaughtUp(page);
+      await typeInto(page, panel.getByRole("spinbutton", { name: "Height" }), "1920");
+      await editorCaughtUp(page);
+      await beat(page, 800);
       await chooseOption(panel, "Fill", "Blurred picture");
       await beat(page, 2500);
       await dismissNotes(page);
@@ -403,7 +428,7 @@ test("site capture: the editor", async () => {
 
     await optional("compound clip", async () => {
       const cg = await timelineGeometry(page);
-      const first = cg.tracks[0]?.items[0];
+      const first = cg.tracks.find((t) => t.name === "V1")?.items[0];
       if (first === undefined) throw new Error("no clip");
       const at = clipBox(cg, first.id);
       await clickAt(page, at.x + 40, at.y);
@@ -412,8 +437,11 @@ test("site capture: the editor", async () => {
       const menu = page.getByRole("menu", { name: /^Clip actions/ });
       await expect(menu).toBeVisible();
       await clickOn(page, menu.getByRole("menuitem", { name: "Compound clip" }));
-      await expect.poll(async () => (await layout(page))[0]?.clips.length ?? 0, BOUND).toBe(1);
+      await expect
+        .poll(async () => (await layout(page)).find((t) => t.track === "V1")?.clips.length ?? 0, BOUND)
+        .toBe(1);
       await editorCaughtUp(page);
+      await dismissNotes(page);
       await beat(page, 1500);
       await still(page, "12-compound-clip");
     });
