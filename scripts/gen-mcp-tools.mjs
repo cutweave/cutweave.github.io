@@ -3,20 +3,25 @@
  * Generate src/data/mcp-tools.ts from the product repo's generated files (GAP-08, catalog part).
  *
  * Usage (read the product repo without checking it out):
- *   git -C <product repo> show origin/main:schema/mcp-tools.json        > mcp-tools.json
- *   git -C <product repo> show origin/main:docs/reference/commands.md   > commands.md
- *   node scripts/gen-mcp-tools.mjs --schema mcp-tools.json --commands commands.md --commit e129848 \
- *        --render-frame-description "<description from tools/list>"
+ *   git -C <product repo> show <sha>:schema/mcp-tools.json              > mcp-tools.json
+ *   git -C <product repo> show <sha>:docs/reference/commands.md         > commands.md
+ *   git -C <product repo> show <sha>:docs/reference/mcp-core-tools.md   > mcp-core-tools.md
+ *   node scripts/gen-mcp-tools.mjs --schema mcp-tools.json --commands commands.md --core-tools mcp-core-tools.md --commit <sha>
  *
- * What is generated: the listed tools (schema/mcp-tools.json: name, command, description), the commands reached through
- * `cutweave_execute` (the `catalog` rows of commands.md) and their counts. What is written here, because no generated file has it:
+ * What is generated:
+ *   - the listed tools: schema/mcp-tools.json (name, command, description), checked against the core tool table of
+ *     mcp-core-tools.md, which also has the tools the engine registers only with a renderer (`render_frame`,
+ *     `render_contact_sheet`: the schema file and commands.md leave them out, so their description is the table's),
+ *     the tools marked to load first, and every profile's size and budget;
+ *   - the commands reached through `cutweave_execute` (the `catalog` rows of commands.md), the ones only the app may run
+ *     (`ui-only`), the hidden ones, and their counts.
+ * What is written here, because no generated file has it:
  *   - the groups and the order of the listed tools,
- *   - `render_frame` (the engine registers `render.frame` only with a renderer, so the schema file and commands.md leave it out;
- *     its description is the one the recorded `tools/list` shows),
- *   - the minimal profile (MINIMAL_CORE in crates/cutweave-api/src/mcp/catalog.rs: project.info, media.list, timeline.get,
- *     render.frame, job.wait, edit.undo, plus the four generic tools),
- *   - the four generic tools and the planned tools with their work packages (docs/wbs/*.md).
- * It stops if a tool in the schema file has no group, so a new tool cannot go missing silently.
+ *   - the minimal profile (MINIMAL_CORE in crates/cutweave-api/src/mcp/catalog.rs: project.info, media.list,
+ *     timeline.get, render.frame, job.wait, edit.undo, plus the four generic tools); its size is checked against the table,
+ *   - the four generic tools' wording, and the planned tools with the work package that adds them (the `[[pending]]`
+ *     table of crates/cutweave-api/mcp_core.toml and docs/wbs/*.md).
+ * It stops if a tool has no group, or if the schema file and the core tool table disagree, so nothing goes missing silently.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -29,75 +34,139 @@ const arg = (n) => {
 };
 const schemaPath = arg('schema');
 const commandsPath = arg('commands');
+const coreToolsPath = arg('core-tools');
 const commit = arg('commit');
-const renderFrameDescription = arg('render-frame-description');
-if (!schemaPath || !commandsPath || !commit || !renderFrameDescription) {
-  console.error('usage: node scripts/gen-mcp-tools.mjs --schema <mcp-tools.json> --commands <commands.md> --commit <sha> --render-frame-description <text>');
+if (!schemaPath || !commandsPath || !coreToolsPath || !commit) {
+  console.error('usage: node scripts/gen-mcp-tools.mjs --schema <mcp-tools.json> --commands <commands.md> --core-tools <mcp-core-tools.md> --commit <sha>');
   process.exit(2);
 }
+const fail = (msg) => {
+  console.error(`gen-mcp-tools: ${msg}`);
+  process.exit(1);
+};
 
 const schema = JSON.parse(readFileSync(schemaPath, 'utf8'));
 const byName = new Map(schema.tools.map((t) => [t.name, t.description]));
-byName.set('render_frame', renderFrameDescription);
+
+// mcp-core-tools.md: | `tool` | `command` | hints | description | example |, the generic table, and the profile lines.
+const coreDoc = readFileSync(coreToolsPath, 'utf8').replace(/\r\n/g, '\n');
+const tableTools = new Map();
+const alwaysLoad = new Set();
+for (const line of coreDoc.split('\n')) {
+  const m = line.match(/^\| `(\w+)` \| `([\w.]+)` \| ([^|]*) \| (.*) \| `.*` \|$/);
+  if (m) {
+    tableTools.set(m[1], m[4].trim());
+    if (m[3].includes('**always**')) alwaysLoad.add(m[1]);
+    continue;
+  }
+  const g = line.match(/^\| `(cutweave_\w+)` \(\*\*always\*\*\) \|/);
+  if (g) alwaysLoad.add(g[1]);
+}
+// Tools the engine lists only with its renderer: in the table, not in the schema file.
+const RENDERER = new Set(['render_frame', 'render_contact_sheet']);
+for (const n of tableTools.keys()) {
+  if (byName.has(n)) continue;
+  if (!RENDERER.has(n)) fail(`${n} is in mcp-core-tools.md but not in the schema file, and is not a renderer tool`);
+  byName.set(n, tableTools.get(n));
+}
+for (const n of byName.keys()) if (!tableTools.has(n)) fail(`${n} is in the schema file but not in mcp-core-tools.md`);
+for (const n of RENDERER) if (!byName.has(n)) fail(`renderer tool ${n} is not in mcp-core-tools.md`);
+
+const num = (s) => Number(s.replace(/,/g, ''));
+const listed = coreDoc.match(/\*\*Listed:\*\* (\d+) tools .*?about (\d+) tokens .*?The budget is (\d+) tools and (\d+) tokens/);
+const profileLine = (name) => coreDoc.match(new RegExp(`\\(\`--profile ${name}\`\\): (\\d+) tools of (\\d+), about (\\d+) tokens of (\\d+)`));
+if (!listed) fail('no "Listed:" line in mcp-core-tools.md');
+const profiles = { standard: [listed[1], listed[3], listed[2], listed[4]] };
+for (const p of ['minimal', 'full', 'described']) {
+  const m = profileLine(p);
+  if (!m) fail(`no line for the ${p} profile in mcp-core-tools.md`);
+  profiles[p] = m.slice(1, 5);
+}
 
 const MINIMAL = new Set(['project_info', 'media_list', 'timeline_get', 'render_frame', 'job_wait', 'edit_undo']);
-const IMAGE = new Set(['render_frame']);
+if (MINIMAL.size + 4 !== num(profiles.minimal[0])) fail(`the minimal profile lists ${profiles.minimal[0]} tools, the script names ${MINIMAL.size} + 4`);
+const IMAGE = new Set(['render_frame', 'render_contact_sheet']);
 const GROUPS = [
   ['project', 'Project', ['project_open', 'project_info']],
   ['media', 'Media', ['media_import', 'media_list']],
-  ['timeline', 'Timeline and clips', ['timeline_get', 'timeline_insert', 'clip_split', 'clip_trim', 'item_move', 'item_delete', 'item_set_props']],
+  ['timeline', 'Timeline and clips', ['timeline_get', 'timeline_insert', 'track_add', 'clip_split', 'clip_trim', 'clip_set_speed', 'item_move', 'item_delete', 'item_set_props', 'timeline_add_marker']],
   ['sequences', 'Sequences', ['sequence_create', 'sequence_set_format']],
   ['motion', 'Keyframes and audio', ['keyframe_set', 'audio_set']],
-  ['see', 'See the result', ['render_frame']],
+  ['see', 'See the result', ['render_frame', 'render_contact_sheet']],
   ['export', 'Export', ['export_start']],
   ['jobs', 'Jobs', ['job_status', 'job_wait']],
-  ['history', 'History', ['edit_undo']],
+  ['history', 'History and checkpoints', ['edit_undo', 'edit_redo', 'edit_checkpoint', 'edit_restore']],
+  ['view', 'What the person sees in the app', ['view_get', 'view_set']],
 ];
 const grouped = new Set(GROUPS.flatMap((g) => g[2]));
 const missing = [...byName.keys()].filter((n) => !grouped.has(n));
-if (missing.length) {
-  console.error(`gen-mcp-tools: no group for ${missing.join(', ')}; add it to GROUPS`);
-  process.exit(1);
+if (missing.length) fail(`no group for ${missing.join(', ')}; add it to GROUPS`);
+for (const n of grouped) if (!byName.has(n)) fail(`${n} is not in the schema file or the core tool table`);
+for (const n of ['cutweave_search_commands', 'cutweave_describe_command', 'cutweave_execute', 'cutweave_query']) {
+  if (!coreDoc.includes(`| \`${n}\``)) fail(`generic tool ${n} is not in mcp-core-tools.md`);
 }
-for (const n of grouped) if (!byName.has(n)) throw new Error(`gen-mcp-tools: ${n} is not in the schema file`);
 
-// commands.md rows: | ns | `cmd` | summary | flags | mcp |
+// commands.md rows: | ns | `cmd` | summary | flags | mcp |. A `ui-only` command is in the catalog but refused to an agent's
+// credential (the settings only the app may change), so it is listed apart from what an agent can run.
 const catalogByNs = new Map();
+const uiOnly = [];
+const hidden = [];
 let catalogCount = 0;
 let totalCommands = 0;
-for (const line of readFileSync(commandsPath, 'utf8').split('\n')) {
-  const m = line.match(/^\| (\w+) \| `([\w.]+)` \| .*? \| [^|]* \| (core|catalog|hidden) \|$/);
+const commandsDoc = readFileSync(commandsPath, 'utf8').replace(/\r\n/g, '\n');
+for (const line of commandsDoc.split('\n')) {
+  const m = line.match(/^\| (\w+) \| `([\w.]+)` \| .*? \| ([^|]*) \| (core|catalog|hidden) \|$/);
   if (!m) continue;
   totalCommands++;
-  if (m[3] !== 'catalog') continue;
+  if (m[4] === 'hidden') {
+    hidden.push(m[2]);
+    continue;
+  }
+  if (m[4] !== 'catalog') continue;
+  if (m[3].split(',').map((f) => f.trim()).includes('ui-only')) {
+    uiOnly.push(m[2]);
+    continue;
+  }
   if (!catalogByNs.has(m[1])) catalogByNs.set(m[1], []);
   catalogByNs.get(m[1]).push(m[2]);
   catalogCount++;
 }
+const header = commandsDoc.match(/\((\d+) in total\)/);
+if (!header || num(header[1]) !== totalCommands) fail(`commands.md has ${totalCommands} rows, its header says ${header?.[1]}`);
 const NS_TITLES = {
   audio: 'Audio',
   clip: 'Clips',
+  compound: 'Compound clips',
   edit: 'History, checkpoints and transactions',
-  export: 'Export presets',
+  export: 'Export, presets and queue',
+  font: 'Fonts',
   item: 'Items',
   job: 'Jobs',
   keyframe: 'Keyframes',
   media: 'Media',
+  plugin: 'Plugins',
   project: 'Project',
   sequence: 'Sequences',
+  text: 'Text',
   timeline: 'Timeline',
   track: 'Tracks',
   view: 'View state',
 };
-for (const ns of catalogByNs.keys()) if (!NS_TITLES[ns]) throw new Error(`gen-mcp-tools: no title for namespace ${ns}`);
+for (const ns of catalogByNs.keys()) if (!NS_TITLES[ns]) fail(`no title for namespace ${ns}`);
 
 const q = (s) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
-const clean = (s) => s.replace(/'/g, '’');
+// Plain text on the page: typographic apostrophes, no Markdown code marks.
+const clean = (s) => s.replace(/'/g, '’').replace(/`/g, '');
 const toolLine = (n) => {
   const parts = [`name: ${q(n)}`, `does: ${q(clean(byName.get(n)))}`];
   if (MINIMAL.has(n)) parts.push('minimal: true');
   if (IMAGE.has(n)) parts.push('image: true');
+  if (alwaysLoad.has(n)) parts.push('alwaysLoad: true');
   return `      { ${parts.join(', ')} },`;
+};
+const profileTs = (name, route, use) => {
+  const [tools, maxTools, tokens, maxTokens] = profiles[name].map(num);
+  return `  { name: ${q(name)}, route: ${q(route)}, tools: ${tools}, maxTools: ${maxTools}, tokens: ${tokens}, maxTokens: ${maxTokens}, use: ${q(use)} },`;
 };
 
 const groupsTs = GROUPS.map(
@@ -110,10 +179,10 @@ const listedCount = grouped.size;
 
 const out = `// SPDX-License-Identifier: GPL-3.0-or-later
 // GENERATED by scripts/gen-mcp-tools.mjs. Do not edit by hand: change the script and run it again.
-// Source: the product repo at origin/main ${commit}: schema/mcp-tools.json (the tools), docs/reference/commands.md
-// (the commands reached through cutweave_execute), crates/cutweave-api/src/mcp/catalog.rs (the minimal profile).
-// \`render_frame\` is added by the script: the engine registers it only with a renderer. Planned tools are named in
-// the script, with the work package from docs/wbs/ of the product repo that adds them.
+// Source: the product repo at origin/main ${commit}: schema/mcp-tools.json (the tools), docs/reference/mcp-core-tools.md
+// (the core tool table: the renderer tools render_frame and render_contact_sheet, the tools loaded first, the profile
+// sizes), docs/reference/commands.md (the commands reached through cutweave_execute), crates/cutweave-api/src/mcp/catalog.rs
+// (the minimal profile). Planned tools are named in the script, with the work package from docs/wbs/ that adds them.
 
 export interface McpTool {
   name: string;
@@ -123,8 +192,23 @@ export interface McpTool {
   minimal?: boolean;
   /** Returns an image block plus structured metadata. */
   image?: boolean;
+  /** Marked to load at the start for clients that defer tool definitions (\`anthropic/alwaysLoad\`). */
+  alwaysLoad?: boolean;
   /** Planned tools: the work package or phase that adds them. */
   when?: string;
+}
+
+export interface McpProfile {
+  name: string;
+  /** The HTTP endpoint; on stdio, \`--profile <name>\`. */
+  route: string;
+  /** Tools listed, with the four generic ones, and the budget. */
+  tools: number;
+  maxTools: number;
+  /** About this many tokens (bytes of the compact tools/list / 4), and the budget. */
+  tokens: number;
+  maxTokens: number;
+  use: string;
 }
 
 export interface McpToolGroup {
@@ -143,41 +227,54 @@ export const CORE_TOOL_GROUPS: McpToolGroup[] = [
 ${groupsTs}
 ];
 
-/** The four generic tools. All listed on both profiles. */
+/** The four generic tools. Every profile lists all four. */
 export const GENERIC_TOOLS: McpTool[] = [
-  { name: 'cutweave_search_commands', does: 'Find commands and queries by keyword, including ones not listed as tools.', minimal: true },
-  { name: 'cutweave_describe_command', does: 'Get one command\\u2019s docs, annotations and full input and output schemas.', minimal: true },
+  { name: 'cutweave_search_commands', does: 'Find commands and queries by keyword or by the words a user would say, including ones not listed as tools.', minimal: true${alwaysLoad.has('cutweave_search_commands') ? ', alwaysLoad: true' : ''} },
+  { name: 'cutweave_describe_command', does: 'Get the docs, annotations and full input and output schemas of one command, or of up to eight.', minimal: true${alwaysLoad.has('cutweave_describe_command') ? ', alwaysLoad: true' : ''} },
   {
     name: 'cutweave_execute',
     does: 'Run commands as one all-or-nothing transaction and one undo step. Takes dry_run and expected_rev; steps can reference earlier results with $ref.',
-    minimal: true,
+    minimal: true,${alwaysLoad.has('cutweave_execute') ? '\n    alwaysLoad: true,' : ''}
   },
-  { name: 'cutweave_query', does: 'Run a read-only query by name, such as item.get or edit.history.', minimal: true },
+  { name: 'cutweave_query', does: 'Run a read-only query by name, such as item.get or edit.history.', minimal: true${alwaysLoad.has('cutweave_query') ? ', alwaysLoad: true' : ''} },
 ];
 
-/** Commands the engine registers that are not tools (\`catalog\` in commands.md). Run them with \`cutweave_execute\` (or \`cutweave_query\` for reads). */
+/** The tool lists, from mcp-core-tools.md: size and budget of each (budgets: \`[profiles]\` in crates/cutweave-api/mcp_core.toml). */
+export const MCP_PROFILES: McpProfile[] = [
+${profileTs('standard', '/mcp', 'The default. For clients that load every tool definition at the start: Claude Desktop, Cursor, Codex, Gemini CLI.')}
+${profileTs('described', '/mcp/described', 'The same tools with every parameter described. For clients that defer tool definitions: Claude Code, Copilot CLI.')}
+${profileTs('minimal', '/mcp/minimal', 'Look, wait, undo and the four generic tools, for small context windows.')}
+${profileTs('full', '/mcp/full', 'The same list as standard for now. The long tail is found by search, not listed.')}
+];
+
+/** Commands the engine registers that are not tools (\`catalog\` in commands.md, without \`ui-only\`). Run them with \`cutweave_execute\` (or \`cutweave_query\` for reads). */
 export const CATALOG_COMMAND_GROUPS: { id: string; title: string; commands: string[] }[] = [
 ${catalogTs}
 ];
 
-/** Named in the architecture or the work breakdown; not in \`tools/list\` yet. */
+/** In the catalog but refused to an agent's credential: settings only the app may change (\`ui-only\` in commands.md). */
+export const UI_ONLY_COMMANDS: string[] = [${uiOnly.map(q).join(', ')}];
+
+/** Not exposed over MCP (\`hidden\` in commands.md; the reasons are in schema/parity-exempt.toml). */
+export const HIDDEN_COMMANDS: string[] = [${hidden.map(q).join(', ')}];
+
+/** Named in the architecture or the work breakdown; not in \`tools/list\` yet (the \`[[pending]]\` table of mcp_core.toml). */
 export const PLANNED_TOOL_GROUPS: McpToolGroup[] = [
-  {
-    id: 'see',
-    title: 'See more',
-    tools: [
-      { name: 'render_contact_sheet', does: 'Render a grid of frames as one image.', image: true, when: 'WP-2I.02' },
-      { name: 'media_filmstrip', does: 'Filmstrip of a media file.', image: true, when: 'WP-2I.02' },
-      { name: 'audio_waveform', does: 'Waveform image of an audio source.', image: true, when: 'WP-2I.02' },
-    ],
-  },
   {
     id: 'text',
     title: 'Text and captions',
     tools: [
-      { name: 'text_add', does: 'Add a text item.', when: 'WP-3A.01' },
-      { name: 'caption_generate', does: 'Transcribe media into captions.', when: 'WP-3E.01' },
-      { name: 'caption_style', does: 'Style captions.', when: 'WP-3E.01' },
+      { name: 'text_add', does: 'Add a text item. The text.add command exists and runs through cutweave_execute; the listed tool waits for room in the list.', when: 'Phase 3' },
+      { name: 'caption_generate', does: 'Make captions from speech.', when: 'WP-3H.01' },
+      { name: 'caption_style', does: 'Style captions.', when: 'WP-3H.01' },
+    ],
+  },
+  {
+    id: 'effects',
+    title: 'Effects and transitions',
+    tools: [
+      { name: 'effect_add', does: 'Add an effect to a clip or a track.', when: 'WP-4A.06' },
+      { name: 'transition_add', does: 'Add a transition between two clips.', when: 'WP-4A.06' },
     ],
   },
   {
@@ -228,7 +325,7 @@ export const MCP_TRANSPORTS: McpTransport[] = [
   {
     name: 'Streamable HTTP',
     command: 'http://127.0.0.1:<port>/mcp',
-    note: 'Served by a running engine on localhost, with an agent token from its run-file. /mcp/minimal and /mcp/full pick the profile.',
+    note: 'Served by a running engine on localhost, with an agent token from its run-file. /mcp/described, /mcp/minimal and /mcp/full pick the profile.',
   },
   {
     name: 'Attach to the app',
@@ -260,4 +357,6 @@ export const AGENT_KIT_SKILLS: string[] = [
 ];
 `;
 writeFileSync(resolve(root, 'src/data/mcp-tools.ts'), out);
-console.error(`gen-mcp-tools: ${listedCount} listed tools, ${catalogCount} catalog commands of ${totalCommands}`);
+console.error(
+  `gen-mcp-tools: ${listedCount} listed tools (+4 generic), ${catalogCount} catalog commands, ${uiOnly.length} ui-only, ${hidden.length} hidden, of ${totalCommands}`,
+);
