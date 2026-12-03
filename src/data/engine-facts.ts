@@ -340,7 +340,7 @@ export const WP_RESULTS: WpResult[] = [
 
 export const WP_FOOTNOTE = 'Informal, one dev machine. Formal runs pending.';
 
-/** Spike results, labelled "Measured in a spike". GAP-09: replace with formal runs. */
+/** Spike results, labelled "Measured in a spike". GAP-09: kept as the Phase 0 record; the formal M2 run is BUDGETS. */
 export interface SpikeResult {
   spike: string;
   result: string;
