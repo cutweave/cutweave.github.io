@@ -1,8 +1,8 @@
 ---
 // SPDX-License-Identifier: GPL-3.0-or-later
 // /how-it-works/: "One engine, many clients". Architecture for developers (docs/site-plan.md §4, work package S2).
-// Facts: docs/content-inventory.md §8, §9 (status as of product origin/main e129848, 2026-11-26).
-// Gaps: GAP-09 (measured numbers are informal; see EngineFacts), GAP-19 (partly closed: the golden frames are synthetic test
+// Facts: docs/content-inventory.md §8, §9 (status as of product origin/main c3262d17, 2026-12-03).
+// Gaps: GAP-09 (partly closed: the budgets are the formal M2 run on one Windows machine; other numbers are informal; see EngineFacts), GAP-19 (partly closed: the golden frames are synthetic test
 // cards, and the M1 frames are renders of self-generated test clips, not footage; sources in src/assets/README.md), GAP-08 (generated references are
 // linked on GitHub, not on a docs site).
 import '../../styles/area-progress.css';
@@ -31,7 +31,7 @@ import { STACK, DOC_LINKS } from '../../data/engine-facts';
         <p class="eyebrow">How it works</p>
         <h1 id="how-title">One engine, many clients.</h1>
         <p class="lede">The desktop UI is not special. It uses the same command API as AI agents over MCP, the command line and plugins. Every edit is a registered command, applied to one project document by one Rust engine.</p>
-        <p class="status"><StatusChip status="in-progress" label="Pre-alpha, Phase 2 of 7" /> <span>This page describes the design. Each fact below says what is built, and built is not the same as usable: it runs from source, has been verified on Windows only, and has no installer.</span></p>
+        <p class="status"><StatusChip status="in-progress" label="Pre-alpha · Phase 3 of 7" /> <span>This page describes the design. Each fact below says what is built, and built is not the same as usable: it runs from source, the app has been verified on Windows only, and there is no installer.</span></p>
       </div>
       <div class="diagram">
         <ArchitectureDiagram />
