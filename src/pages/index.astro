@@ -1,8 +1,8 @@
 ---
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Landing page (docs/site-plan.md section 5, work package S4). One h1 (in HomeHero); every section has an id.
-// Sections alternate default and raised tones. Facts: docs/content-inventory.md (status as of product origin/main e129848, 2026-11-26).
-// Gaps: GAP-01 and GAP-02 (partly closed by the M1 recording), GAP-03, GAP-09.
+// Sections alternate default and raised tones. Facts: docs/content-inventory.md (status as of product origin/main c3262d17, 2026-12-03).
+// Gaps: GAP-01 and GAP-02 (partly closed by the M1 recording), GAP-03, GAP-09 (partly closed by the formal M2 run).
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Section from '../components/ui/Section.astro';
 import Button from '../components/ui/Button.astro';
@@ -19,11 +19,11 @@ import AiLockIn from '../components/home/AiLockIn.astro';
 import Faq from '../components/home/Faq.astro';
 import RealEditor from '../components/home/RealEditor.astro';
 import { LINKS } from '../site';
-import { AS_OF, MERGED_P2 } from '../data/roadmap';
+import { AS_OF, MERGED_P2, MERGED_P3 } from '../data/roadmap';
 
-// The five most recent merges, newest first, for the roadmap teaser. Order follows the product repo's merge history.
-const LATEST_IDS = ['WP-2H.06', 'WP-2A.05', 'WP-2H.03a', 'WP-2C.04', 'WP-2B.01'];
-const allMerged = MERGED_P2.flatMap((g) => g.items);
+// The five most recent work packages, newest first, for the roadmap teaser. Order follows the product repo's history.
+const LATEST_IDS = ['WP-2J.08', 'WP-2I.06', 'WP-2J.11', 'WP-2J.10', 'WP-3A.05'];
+const allMerged = [...MERGED_P2, ...MERGED_P3].flatMap((g) => g.items);
 const latest = LATEST_IDS.map((id) => allMerged.find((m) => m.wp === id)).filter((m): m is NonNullable<typeof m> => Boolean(m));
 ---
 <BaseLayout
@@ -35,7 +35,7 @@ const latest = LATEST_IDS.map((id) => allMerged.find((m) => m.wp === id)).filter
     id="real-editor"
     eyebrow="The real editor today"
     title="This is the app, recorded by its own test"
-    lede="Cutweave imports three clips, cuts them and exports a 1080p MP4. The M1 test drives the real editor, and this recording comes from it. It runs from source on Windows, and there is no download yet."
+    lede="The M1 test drives the real editor: it imports three clips, cuts them and exports a 1080p MP4, and this recording comes from it. The editor has grown a lot since. It runs from source on Windows, and there is no download yet."
   >
     <RealEditor stills={false} idPrefix="home" />
     <div class="more"><Button href="/roadmap/#real-editor" iconEnd="arrow-right">See stills and what M1 proved</Button></div>
@@ -64,7 +64,7 @@ const latest = LATEST_IDS.map((id) => allMerged.find((m) => m.wp === id)).filter
     tone="raised"
     eyebrow="Made for creators"
     title="The workflow you know from CapCut"
-    lede="Short-form and long-form, with the tools creators reach for. These are design previews of what is planned, not screenshots of a build."
+    lede="Short-form and long-form, with the tools creators reach for. These are design previews, not screenshots. Each says whether it is built or planned."
   >
     <CreatorVignettes />
   </Section>
@@ -112,7 +112,7 @@ const latest = LATEST_IDS.map((id) => allMerged.find((m) => m.wp === id)).filter
     id="proof"
     eyebrow="Proof"
     title="Measured, not promised"
-    lede="Tests in the real code, and five Phase 0 prototypes that tested the risky parts first."
+    lede="A formal run on the reference machine for M2, with what missed shown beside what passed, and tests in the real code."
   >
     <ProofStrip variant="both" headingLevel={3} />
   </Section>
@@ -121,8 +121,8 @@ const latest = LATEST_IDS.map((id) => allMerged.find((m) => m.wp === id)).filter
     id="roadmap"
     tone="raised"
     eyebrow="Roadmap"
-    title="Phase 2 of 7"
-    lede={`The work is in the open. Phase 1 is done: M1 was signed off on ${AS_OF.m1Label}, on Windows. Phase 2 builds the core editor, and ${AS_OF.p2Done} of ${AS_OF.p2Total} work packages are merged.`}
+    title="Phase 3 of 7"
+    lede={`The work is in the open. Phase 2, the core editor, is done: M2 was signed off on ${AS_OF.m2Label}. Phase 3 brings text, captions and transcript editing, and ends at the public alpha. ${AS_OF.p3Done} of its ${AS_OF.p3Total} work packages are merged.`}
   >
     <RoadmapTimeline compact cta />
     <div class="latest">
@@ -132,7 +132,7 @@ const latest = LATEST_IDS.map((id) => allMerged.find((m) => m.wp === id)).filter
           <li><span class="latest-wp">{m.wp}</span> <span>{m.title}</span></li>
         ))}
       </ul>
-      <div class="more"><Button href="/roadmap/#recent" iconEnd="arrow-right">See everything that merged</Button></div>
+      <div class="more"><Button href="/roadmap/#recent" iconEnd="arrow-right">See everything Phase 2 built</Button></div>
     </div>
   </Section>
 

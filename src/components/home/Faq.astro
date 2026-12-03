@@ -3,7 +3,7 @@
 /**
  * Faq: eight questions as native <details>/<summary> (works without JS, keyboard accessible).
  * Answers are short and plain, from docs/content-inventory.md sections 2, 3, 5, 6, 10 and 11 (status as of product
- * origin/main e129848, 2026-11-26). Nothing here claims a feature exists that does not. No props.
+ * origin/main c3262d17, 2026-12-03). Nothing here claims a feature exists that does not. No props.
  */
 import '../../styles/area-s4.css';
 import Icon from '../ui/Icon.astro';
@@ -12,7 +12,7 @@ import { LINKS } from '../../site';
 const items = [
   {
     q: 'Is it ready?',
-    a: 'No. Cutweave is pre-alpha, in Phase 2 of 7, and there is no download or installer yet. Phase 1 is done: on 25 November the project owner signed off M1, in which the editor and a scripted agent each imported clips, cut and exported a 1080p MP4, and the two files were byte-identical. That was checked on Windows only; macOS and Linux are deferred, not dropped. Phase 2, the core editor, is 26 of 82 work packages in. You can run the editor from source today, but speed changes, compound clips, an export queue and captions are not built. The roadmap shows what is built and what is left.',
+    a: 'No. Cutweave is pre-alpha, in Phase 3 of 7, and there is no download or installer yet. Phase 2, the core editor, is done: on 3 December the project owner signed off M2. A multi-track magnetic timeline, keyframes, speed, audio mixing, proxies and an export queue are built, and Claude made a 10-minute YouTube video and a 9:16 short with them through MCP. Two budgets, 1080p60 playback and 4K scrub, still miss on an integrated GPU. You can run the editor from source on Windows today, but captions, titles in the editor and transcript editing are not built. Phase 3 adds them and the first installers, for the public alpha. The roadmap shows what is built and what is left.',
     link: { href: '/roadmap/', label: 'See the roadmap' },
   },
   {
@@ -21,7 +21,7 @@ const items = [
   },
   {
     q: 'Can an agent use it today?',
-    a: 'Yes in the repo, no in an app you can install. The engine serves MCP over HTTP and over stdio, with one execute tool that reaches all 115 commands and queries. An agent can import real media, cut, get a rendered frame as an image, undo and start an export. In the M1 test a scripted agent, with no window open, made the same cut as the editor and the two exports were byte-identical. A recorded session on the agent page shows an agent importing real clips, cutting, looking at a rendered frame and exporting. The tool set is still growing in Phase 2.',
+    a: 'Yes in the repo, no in an app you can install. The engine serves MCP over HTTP and over stdio, with one execute tool that reaches all 204 commands and queries. An agent can import real media, edit the timeline, look at rendered frames and contact sheets, set keyframes and export. For M2, Claude made two whole edits this way, a 10-minute YouTube video and a 9:16 short, with no window open, and the reports list every call. A recorded session on the agent page shows an agent importing real clips, cutting, looking at a rendered frame and exporting.',
     link: { href: '/agents/#real-run', label: 'Read a real run' },
   },
   {
