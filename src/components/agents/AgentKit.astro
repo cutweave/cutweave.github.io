@@ -1,17 +1,40 @@
 ---
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * AgentKit: what the Cutweave Agent Kit will contain (arch §14b; WP-6G, 6H). All planned:
- * first slice in Phase 3, full kit in Phase 6. The kit's first files do not exist in the repo yet.
+ * AgentKit: what the Cutweave Agent Kit will contain (arch §14b; WP-6G, 6H), and the two pieces built in Phase 2.
+ * Built (product repo at origin/main c3262d17): the cutweave-cli skill (agent-kit/skills/cutweave-cli/SKILL.md, WP-2I.10, #288)
+ * and the on-demand agent evaluation (WP-2I.09; docs/reference/agent-eval.md and the two runs in docs/reference/agent-eval/,
+ * 2026-11-28 and 2026-11-30, with their findings). Planned: the rest, first slice in Phase 3 (WP-3H), full kit in Phase 6.
  * Props: none.
  */
 import '../../styles/area-s2.css';
 import StatusChip from '../ui/StatusChip.astro';
+import Icon from '../ui/Icon.astro';
 import { AGENT_KIT_SKILLS, MCP_PROMPTS } from '../../data/mcp-tools';
+import { LINKS } from '../../site';
 
 const clients = ['claude', 'codex', 'gemini', 'cursor', 'vscode'];
+const doc = (p: string) => `${LINKS.repo}/blob/main/${p}`;
 ---
 <div class="kit">
+  <h3 class="h">Built in Phase 2</h3>
+  <div class="grid">
+    <section class="card built" aria-labelledby="kit-cli">
+      <p class="status"><StatusChip status="built" label="Built" /></p>
+      <h4 id="kit-cli">A skill for agents with a shell</h4>
+      <p class="sub">The <code>cutweave-cli</code> skill teaches an agent with no MCP to edit through the <code>cutweave</code> command: find a command, read its parameters, run it, and read the JSON that comes back.</p>
+      <p class="sub"><a href={doc('agent-kit/skills/cutweave-cli/SKILL.md')}>Read the skill<Icon name="external-link" size="sm" /></a></p>
+    </section>
+    <section class="card built" aria-labelledby="kit-measure">
+      <p class="status"><StatusChip status="built" label="Built, run by hand" /></p>
+      <h4 id="kit-measure">A way to measure how a model uses the tools</h4>
+      <p class="sub">It gives a model ten short editing tasks on fresh headless engines, records every call and checks the final project. Two runs with Claude Sonnet: every session passed every task, over MCP and over the command line with the skill. Loading tool definitions only when the model asks cut input tokens by 41%.</p>
+      <p class="fine">One model, one run each, test media with no renderer. It needs an API key, so it is not part of CI.</p>
+      <p class="sub"><a href={doc('docs/reference/agent-eval.md')}>Read how it works<Icon name="external-link" size="sm" /></a></p>
+    </section>
+  </div>
+
+  <h3 class="h">Planned</h3>
   <p class="status">
     <StatusChip status="planned" label="Planned, Phase 3 first slice" />
     <StatusChip status="planned" label="Planned, Phase 6 full kit" />
@@ -19,30 +42,30 @@ const clients = ['claude', 'codex', 'gemini', 'cursor', 'vscode'];
 
   <div class="grid">
     <section class="card wide" aria-labelledby="kit-skills">
-      <h3 id="kit-skills">Skills <span class="muted">(about 14)</span></h3>
+      <h4 id="kit-skills">Skills <span class="muted">(about 14)</span></h4>
       <p class="sub">Spec-valid SKILL.md files that teach an agent how to do video work, not just which tools exist.</p>
       <ul class="tags">{AGENT_KIT_SKILLS.map((s) => <li><code>{s}</code></li>)}</ul>
     </section>
 
     <section class="card" aria-labelledby="kit-prompts">
-      <h3 id="kit-prompts">MCP prompts <span class="muted">({MCP_PROMPTS.length})</span></h3>
+      <h4 id="kit-prompts">MCP prompts <span class="muted">({MCP_PROMPTS.length})</span></h4>
       <p class="sub">Slash-style workflows, such as <code>make-short</code> and <code>rough-cut</code>.</p>
     </section>
 
     <section class="card" aria-labelledby="kit-packs">
-      <h3 id="kit-packs">Preset and prompt packs</h3>
+      <h4 id="kit-packs">Preset and prompt packs</h4>
       <p class="sub">A model-agnostic intent layer (shot, subject, camera move, style, mood) with per-model adapters. Plus camera-motion vocabulary, platform specs, caption styles and storyboard templates.</p>
     </section>
 
     <section class="card" aria-labelledby="kit-install">
-      <h3 id="kit-install">Client installers</h3>
+      <h4 id="kit-install">Client installers</h4>
       <p class="sub">One command writes the MCP config and installs the skills for your client. A Claude Code plugin bundles both.</p>
       <ul class="tags">{clients.map((c) => <li><code>{c}</code></li>)}</ul>
     </section>
 
     <section class="card" aria-labelledby="kit-eval">
-      <h3 id="kit-eval">Eval harness</h3>
-      <p class="sub">About 15 task suites. State-based assertions come first; a pinned vision-rubric judge comes second. Safety tasks include transcript prompt injection, over-budget generation and an ambiguous destructive request. Runs nightly in CI.</p>
+      <h4 id="kit-eval">Nightly eval suites</h4>
+      <p class="sub">The full harness: about 15 task suites on several clients. State-based assertions come first; a pinned vision-rubric judge comes second. Safety tasks include transcript prompt injection, over-budget generation and an ambiguous destructive request. Runs nightly in CI.</p>
       <p class="target"><strong>Target:</strong> at least 80% task success on at least two different agent clients.</p>
     </section>
   </div>
@@ -62,7 +85,10 @@ const clients = ['claude', 'codex', 'gemini', 'cursor', 'vscode'];
     border-radius: var(--radius-lg);
     background: var(--surface-2);
   }
-  h3 { font-size: var(--display-card-size); line-height: 28px; font-weight: 650; }
+  .h { font-size: var(--display-card-size); line-height: 28px; font-weight: 650; }
+  h4 { font-size: 18px; line-height: 26px; font-weight: 650; }
+  .fine { color: var(--text-muted); font-size: 14px; line-height: 20px; }
+  .sub a { display: inline-flex; align-items: center; gap: var(--space-1); text-decoration: underline; text-underline-offset: 2px; }
   .muted { color: var(--text-secondary); font-weight: 500; font-size: 16px; }
   .sub { color: var(--text-secondary); font-size: 15px; line-height: 23px; }
   .sub code { color: var(--text-primary); font-size: var(--mono-small); }

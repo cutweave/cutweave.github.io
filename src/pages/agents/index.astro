@@ -1,7 +1,9 @@
 ---
 // SPDX-License-Identifier: GPL-3.0-or-later
 // /agents/: "Built for agents". MCP and agent deep dive (docs/site-plan.md §4, work package S2).
-// Facts: docs/content-inventory.md §2.4, §5. Product facts as of origin/main e129848 (2026-11-26). Gaps: GAP-03, GAP-05, GAP-07, GAP-08, GAP-18.
+// Facts: docs/content-inventory.md §2.4, §5, and the product repo at origin/main c3262d17 (2026-12-03): docs/reviews/m2-exit.md,
+// docs/dogfood/p2-edit-{a,b}.md, docs/reference/mcp-core-tools.md, mcp-clients.md, agent-eval.md, AGENTS.md (Phase 3).
+// Gaps: GAP-02, GAP-03, GAP-05, GAP-07, GAP-08, GAP-18.
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Container from '../../components/ui/Container.astro';
 import Section from '../../components/ui/Section.astro';
@@ -15,13 +17,14 @@ import BudgetTiers from '../../components/agents/BudgetTiers.astro';
 import AgentKit from '../../components/agents/AgentKit.astro';
 import RealRun from '../../components/agents/RealRun.astro';
 import SameCut from '../../components/agents/SameCut.astro';
+import DogfoodEdits from '../../components/agents/DogfoodEdits.astro';
 import ConnectClients from '../../components/agents/ConnectClients.astro';
 import AgentDemo from '../../components/demo/AgentDemo.astro';
 import { LINKS } from '../../site';
 import { DOC_LINKS } from '../../data/engine-facts';
-import { CORE_TOOL_GROUPS } from '../../data/mcp-tools';
+import { CORE_TOOL_GROUPS, MCP_PROFILES } from '../../data/mcp-tools';
 
-// GAP-05: the per-client snippets are in ConnectClients (from the product repo's docs/reference/mcp-clients.md).
+// GAP-05: the per-client snippets are in ConnectClients (from the product repo's docs/reference/mcp-clients.md at c3262d17).
 // There is no installer and no agent-kit command yet, so the build step below is from source.
 const REPO_DOCS = `${LINKS.repo}/blob/main/docs`;
 const buildCmd = `git clone ${LINKS.repo}
@@ -31,12 +34,13 @@ just ffmpeg-fetch              # finds an FFmpeg 8.1 bundle you already unpacked
 cargo build -p cutweave-cli --features ffmpeg
 # The binary is target/debug/cutweave.exe, with the FFmpeg DLLs next to it.`;
 const listedCount = CORE_TOOL_GROUPS.reduce((n, g) => n + g.tools.length, 0);
+const minimalTools = MCP_PROFILES.find((p) => p.name === 'minimal')?.tools ?? 0;
 
 const spikeSteps = ['media_import', 'timeline_insert', 'clip_split', 'render_frame'];
 ---
 <BaseLayout
   title="Built for agents"
-  description="Every Cutweave edit is a command and every command is an MCP tool. An agent can edit a timeline, see a rendered frame and export today, on Windows, built from source. A recorded real run with real media, the tool list and client setup. Spending limits are planned."
+  description="Every Cutweave edit is a command, and every command is reachable over MCP. Claude made two real edits through MCP alone, a 10-minute YouTube video and a 9:16 short. A recorded run, the tool list and client setup. Built from source on Windows; spending limits are planned."
 >
   <section class="hero" aria-labelledby="agents-title">
     <Container>
@@ -45,15 +49,15 @@ const spikeSteps = ['media_import', 'timeline_insert', 'clip_split', 'render_fra
         <h1 id="agents-title">Agents see frames, not screenshots.</h1>
         <p class="lede">Every edit in Cutweave is a command. Every command is an MCP tool. The agent gets structured state and, from <code>render_frame</code>, the rendered frame itself, so it works on the same timeline you do without guessing at pixels.</p>
         <p class="status">
-          <StatusChip status="in-progress" label="Pre-alpha, Phase 2 of 7" />
+          <StatusChip status="in-progress" label="Pre-alpha, Phase 3 of 7" />
           <StatusChip status="built" label="MCP server: built" />
-          <StatusChip status="built" label="Frames: built" />
+          <StatusChip status="built" label="Frames and contact sheets: built" />
           <StatusChip status="built" label="Export: built" />
         </p>
-        <p class="status-note">An agent can edit a timeline over MCP, see a rendered frame and export an MP4 today. Windows only for now, built from source, no installer. Spending limits, captions and AI tools are planned.</p>
+        <p class="status-note">An agent can edit a timeline over MCP, look at frames and contact sheets, and export today. Claude made the two edits that closed Phase 2 this way. Verified on Windows, built from source, no installer. Spending limits, captions and AI tools are planned.</p>
         <div class="actions">
           <Button variant="primary" href="#demo" iconEnd="arrow-right">See an agent edit</Button>
-          <Button href="#real-run">Read a real run</Button>
+          <Button href="#dogfood">Read two real edits</Button>
         </div>
       </div>
       <ol class="chain" aria-label="From command to agent">
@@ -69,10 +73,20 @@ const spikeSteps = ['media_import', 'timeline_insert', 'clip_split', 'render_fra
   </Section>
 
   <Section
-    id="real-run"
+    id="dogfood"
     eyebrow="Built today"
+    title="Claude edited two videos through MCP alone"
+    lede="To finish Phase 2, Claude made two edits with the engine’s MCP server and nothing else: a 10-minute YouTube video with B-roll, and a 9:16 short. Both exports passed their checks."
+  >
+    <DogfoodEdits />
+  </Section>
+
+  <Section
+    id="real-run"
+    tone="raised"
+    eyebrow="A recorded session"
     title="A real run: edit, see a frame, export"
-    lede="Recorded from the MCP server on real media, then trimmed for reading. An agent imports three clips, waits for their analysis, places and trims them, splits one and moves a piece, reads the timeline, looks at the frame at 5 s, and exports an MP4."
+    lede="Recorded from the MCP server on real media on 2026-11-26, then trimmed for reading. A short script imports three clips, waits for their analysis, places and trims them, splits one and moves a piece, reads the timeline, looks at the frame at 5 s, and exports an MP4."
   >
     <RealRun />
     <SameCut />
@@ -92,7 +106,7 @@ const spikeSteps = ['media_import', 'timeline_insert', 'clip_split', 'render_fra
     tone="raised"
     eyebrow="The tool surface"
     title={`${listedCount} tools listed today, and four for everything else`}
-    lede="Every non-view command is reachable over MCP with an identical schema. The core tools are always listed. The rest are one search away."
+    lede="An agent reaches the same commands as the app, with the same schemas, and a CI test checks it. The core tools are always listed. The rest are one search away."
   >
     <ToolCatalog />
   </Section>
@@ -130,17 +144,18 @@ const spikeSteps = ['media_import', 'timeline_insert', 'clip_split', 'render_fra
     tone="raised"
     eyebrow="Connect your client"
     title="Point your agent at Cutweave"
-    lede="The MCP server works today, over stdio, on Windows. There is no installer yet, so you build the binary from source."
+    lede="The MCP server works today, over stdio, verified on Windows. There is no installer yet, so you build the binary from source."
   >
     <div class="connect">
       <p class="status"><StatusChip status="built" label="Built, pre-alpha" /> <span>Tested in the product repository. Nothing is packaged or signed.</span></p>
-      <p class="caveat"><strong>No installer yet.</strong> Build <code>cutweave</code> from source and put the binary on your PATH, or put its full path in your client’s <code>command</code>. The build needs an FFmpeg 8.1 bundle, MSVC Build Tools and LLVM; the first build takes 6 to 13 minutes. It is verified on Windows 11 only. macOS and Linux are expected to work and have not been run. Setup is in the <a href={`${REPO_DOCS}/dev/ffmpeg.md`}>FFmpeg dev doc</a> and the <a href={`${REPO_DOCS}/06-dev-process.md`}>dev process doc</a>.</p>
+      <p class="caveat"><strong>No installer yet.</strong> Build <code>cutweave</code> from source and put the binary on your PATH, or put its full path in your client’s <code>command</code>. The build needs an FFmpeg 8.1 bundle, MSVC Build Tools and LLVM; the first build takes 6 to 13 minutes. It is verified on Windows 11. On macOS and Linux it has only run in CI so far, where the scripted agents pass. Setup is in the <a href={`${REPO_DOCS}/dev/ffmpeg.md`}>FFmpeg dev doc</a> and the <a href={`${REPO_DOCS}/06-dev-process.md`}>dev process doc</a>.</p>
       <CodeBlock label="Build from source" lang="sh" code={buildCmd} />
       <ConnectClients />
       <ul class="notes">
-        <li><strong>Attach</strong> proxies to a running engine, so you watch the agent edit your open project. The desktop app is not released, so today that means running <code>cutweave engine</code> yourself.</li>
+        <li><strong>Attach</strong> proxies to a running engine, so you watch the agent edit your open project. With <code>view_set</code> the agent can move your playhead and select clips, and the editor follows. The desktop app is not released, so today that means running it, or <code>cutweave engine</code>, from source.</li>
         <li><strong>Headless</strong> runs an engine inside the MCP process. The agent can only import from the <code>--allow-root</code> folders and the project folder. For real media and export, build with <code>--features ffmpeg</code> as above. Without it the engine has no decoder. <code>--deterministic-ids &lt;seed&gt;</code> makes a scripted run repeatable.</li>
-        <li><strong>Profiles.</strong> <code>--profile minimal</code> lists at most 12 tools for small context windows, <code>full</code> lists every tool. The default is <code>standard</code>.</li>
+        <li><strong>Profiles.</strong> The default is <code>standard</code>. Claude Code and Copilot CLI load tool definitions only when the model asks, so their setups use <code>--profile described</code>: the same tools, with every parameter described. <code>--profile minimal</code> lists {minimalTools} tools for small context windows. The <a href="#profiles">four lists</a> are compared above.</li>
+        <li><strong>No MCP?</strong> An agent with a shell can run the same commands with <code>cutweave exec</code> and <code>cutweave query</code>, guided by the <a href={`${LINKS.repo}/blob/main/agent-kit/skills/cutweave-cli/SKILL.md`}><code>cutweave-cli</code> skill</a>.</li>
         <li><StatusChip status="planned" label="Planned" />{' '}<code>cutweave agent-kit install --client …</code> would write the config and install skills for you. That command does not exist yet (Agent Kit, Phase 3 and 6).</li>
       </ul>
       <p><Button href={`${REPO_DOCS}/reference/mcp-clients.md`} external iconEnd="external-link">Read the client setup doc</Button></p>

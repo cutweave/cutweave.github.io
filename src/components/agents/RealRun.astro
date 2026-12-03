@@ -15,6 +15,12 @@ import CodeBlock from '../ui/CodeBlock.astro';
 import run from '../../data/mcp-real-run.json';
 import { LINKS } from '../../site';
 import frameImage from '../../assets/agents/render-frame-5s.jpg';
+import { CATALOG_COMMIT, CORE_TOOL_GROUPS, GENERIC_TOOLS } from '../../data/mcp-tools';
+
+// Checked on 2026-12-03 against the product repo at CATALOG_COMMIT: every tool called is still listed, and every call's
+// arguments validate against schema/commands.json and queries.json there (render.frame's input struct is unchanged).
+// The result of export.start renamed `rev` to `exported_rev` (ADR-0055). Re-check after each catalog regeneration.
+const listedNow = CORE_TOOL_GROUPS.reduce((n, g) => n + g.tools.length, 0) + GENERIC_TOOLS.length;
 
 const captureUrl = `${LINKS.siteRepo}/blob/main/${run.capture_file}`;
 const oldCaptureUrl = `${LINKS.siteRepo}/blob/main/docs/captures/2026-11-23-headless-run.jsonl`;
@@ -69,7 +75,10 @@ const FRAME_ALT = 'A synthetic test card from the second clip: six vertical colo
     Recorded from <code>cutweave mcp --headless</code>, a debug build with <code>--features ffmpeg</code> from product commit <code>{run.product_commit}</code>, on a Windows 11 laptop with an NVIDIA GeForce RTX 3080 Laptop GPU. The media are three self-generated clips from the product’s M1 test corpus (synthetic test patterns, not footage), decoded by FFmpeg. <code>render_frame</code> drew the frame on the GPU. The export used the software encoder (<code>hw: off</code>), wrote {run.export_bytes.toLocaleString('en-US')} bytes to a local folder, and is not published.
   </p>
   <p class="foot small">
-    Times are integer flicks, 705,600,000 per second, so <code>2822400000</code> is 4 s. Job progress messages and import errors come from files, so the server wraps them as <code>{'{"untrusted": true, "text": …}'}</code> (a prompt-injection precaution). They are shown as returned. Ids are seeded, so the same script gives the same ids, except for the background analysis jobs, which race: two runs differed only there, and the frame and the export size were identical. Trimming only drops whole fields, cuts lists and shortens long text; nothing is reworded.
+    The client was a short script, not a model, so this shows what the server does, not how well a model edits. Times are integer flicks, 705,600,000 per second, so <code>2822400000</code> is 4 s. Job progress messages and import errors come from files, so the server wraps them as <code>{'{"untrusted": true, "text": …}'}</code> (a prompt-injection precaution). They are shown as returned. Ids are seeded, so the same script gives the same ids, except for the background analysis jobs, which race: two runs differed only there, and the frame and the export size were identical. Trimming only drops whole fields, cuts lists and shortens long text; nothing is reworded.
+  </p>
+  <p class="foot small">
+    <strong>Still valid at <code>{CATALOG_COMMIT}</code>.</strong> Every tool this run calls exists with the same name, and every argument it sends is still accepted. The server has changed around it: it now lists {listedNow} tools, not {run.tools_listed.length}, and <code>export_start</code> now returns the revision as <code>exported_rev</code>, not <code>rev</code>.
   </p>
   <p class="links">
     <Button href={captureUrl} external iconEnd="external-link">Read the full capture</Button>{' '}
@@ -156,4 +165,5 @@ const FRAME_ALT = 'A synthetic test card from the second clip: six vertical colo
   .foot { color: var(--text-secondary); max-width: var(--prose-max); }
   .foot.small { font-size: 14px; color: var(--text-muted); }
   .foot code { font-size: var(--mono-small); color: var(--text-primary); }
+  .foot strong { color: var(--text-primary); }
 </style>
