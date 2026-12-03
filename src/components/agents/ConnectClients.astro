@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * ConnectClients: per-client MCP setup, with tabs (GAP-05).
- * The snippets are the ones in the product repo's docs/reference/mcp-clients.md (origin/main at e129848).
+ * The snippets are the ones in the product repo's docs/reference/mcp-clients.md (origin/main at c3262d17). Claude Code and
+ * Copilot CLI defer tool definitions, so their setups carry --profile described (ADR-0040); the others use the default list.
+ * The Copilot CLI headless entry is the doc's headless arguments in Copilot's format ("Headless in any client").
  * Without JS every client is listed one after the other; with JS the tabs show one at a time.
  * Props: none.
  */
@@ -24,18 +26,31 @@ const json = (args: string[]) =>
 const toml = (args: string[]) =>
   `[mcp_servers.cutweave]\ncommand = "cutweave"\nargs = [${args.map((a) => `"${a}"`).join(', ')}]`;
 
+const copilot = (args: string[]) =>
+  `{\n  "mcpServers": {\n    "cutweave": {\n      "type": "local",\n      "command": "cutweave",\n      "args": [${args.map((a) => `"${a}"`).join(', ')}],\n      "tools": ["*"]\n    }\n  }\n}`;
+
 const attach = ['mcp', '--attach'];
 const headless = ['mcp', '--headless', '--allow-root', '/path/to/footage'];
+const described = ['--profile', 'described'];
 
 const clients: Client[] = [
   {
     id: 'claude-code',
     name: 'Claude Code',
-    where: 'Run in a terminal. Add --scope project to write the server to the repository’s .mcp.json instead.',
-    attach: 'claude mcp add cutweave -- cutweave mcp --attach',
+    where: 'Run in a terminal. Claude Code loads tool definitions only when the model asks, so it gets the described list. Add --scope project to write the server to the repository’s .mcp.json instead.',
+    attach: 'claude mcp add cutweave -- cutweave mcp --attach --profile described',
     attachLang: 'sh',
-    headless: 'claude mcp add cutweave-headless -- cutweave mcp --headless --allow-root /path/to/footage',
+    headless: 'claude mcp add cutweave-headless -- cutweave mcp --headless --profile described --allow-root /path/to/footage',
     headlessLang: 'sh',
+  },
+  {
+    id: 'copilot',
+    name: 'Copilot CLI',
+    where: '~/.copilot/mcp-config.json, or /mcp add in a session. Copilot CLI also loads tool definitions only when asked, so it gets the described list.',
+    attach: copilot([...attach, ...described]),
+    attachLang: 'json',
+    headless: copilot(['mcp', '--headless', ...described, '--allow-root', '/path/to/footage']),
+    headlessLang: 'json',
   },
   {
     id: 'claude-desktop',

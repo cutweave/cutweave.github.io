@@ -1,0 +1,145 @@
+---
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * DogfoodEdits: the two Phase 2 dogfood edits, made by Claude through the engine's MCP server alone (M2 exit criterion 1),
+ * and the scripted agents that replay them on three systems in CI.
+ * Facts from the product repo at origin/main c3262d17: docs/dogfood/p2-edit-a.md (WP-2J.10, #359),
+ * docs/dogfood/p2-edit-b.md (WP-2J.11, #360), docs/reviews/m2-exit.md (signed off 2026-12-03) and
+ * crates/cutweave-cli/tests/agent_e2e/README.md (WP-2I.06b, #356). No media: the exports and stills are not published.
+ * GAP-02: a recording of an agent edit, with footage cleared for publication, would replace this text (WP-7G.02).
+ * Props: none.
+ */
+import '../../styles/area-s2.css';
+import Icon from '../ui/Icon.astro';
+import StatusChip from '../ui/StatusChip.astro';
+import { LINKS } from '../../site';
+
+const doc = (p: string) => `${LINKS.repo}/blob/main/${p}`;
+const run = (id: string) => `${LINKS.repo}/actions/runs/${id}`;
+
+const edits = [
+  {
+    id: 'edit-a',
+    title: 'A 10-minute YouTube video with B-roll',
+    report: doc('docs/dogfood/p2-edit-a.md'),
+    facts: [
+      ['Export', '9:56, 1920×1080, 24 fps, H.264 and AAC, from the YouTube 1080p preset'],
+      ['Calls', '94 tool calls, 2 errors'],
+      ['Time', 'about 28 minutes of active editing'],
+    ],
+    did: 'A rough cut with ripple, roll and slip, B-roll and a picture-in-picture on two overlay tracks, music ducked by hand with keyframed gain and fades, 11 chapter markers, and loudness set to −14 LUFS.',
+    checks: 'The export runs the timeline’s length, measures −14.2 LUFS, and shows no A/V drift at the start, middle or end. Its only black frames are in the source.',
+  },
+  {
+    id: 'edit-b',
+    title: 'A 9:16 short with a manual reframe',
+    report: doc('docs/dogfood/p2-edit-b.md'),
+    facts: [
+      ['Export', '32.9 s, 1080×1920, 24 fps, H.264 and AAC'],
+      ['Calls', '30 tool calls, no errors'],
+      ['Time', 'about 6 minutes of active editing'],
+    ],
+    did: 'A 2.4:1 film cut into a vertical short: keyframed scale and position to follow the subject, a blurred fill, one clip at 0.5× and one at 2×, a freeze frame, and music with fades.',
+    checks: 'The music fades out to silence before the end. The product owner watched the export and approved the reframe.',
+  },
+];
+
+const ciRuns = [
+  { os: 'Windows', gpu: 'WARP', href: run('46924393051') },
+  { os: 'macOS', gpu: 'Metal', href: run('46930713565') },
+  { os: 'Linux', gpu: 'lavapipe', href: run('46913941880') },
+];
+---
+<div class="dogfood">
+  <p class="head">
+    <StatusChip status="built" label="Measured, M2 exit 1" />
+    <span class="when">Edited 2026-12-01, signed off 2026-12-03, Windows</span>
+  </p>
+
+  <div class="edits">
+    {edits.map((e) => (
+      <article class="edit" aria-labelledby={`${e.id}-title`}>
+        <h3 id={`${e.id}-title`}>{e.title}</h3>
+        <dl class="facts">
+          {e.facts.map(([k, v]) => (
+            <div><dt>{k}</dt><dd>{v}</dd></div>
+          ))}
+        </dl>
+        <p>{e.did}</p>
+        <p>{e.checks}</p>
+        <p class="link"><a href={e.report}>Read the edit report<Icon name="external-link" size="sm" /></a></p>
+      </article>
+    ))}
+  </div>
+
+  <div class="notes">
+    <p>
+      <strong>How it was driven.</strong> Claude (Opus) called <code>cutweave mcp --headless --profile described</code> through a small relay that had no editing logic and kept a transcript. It made every edit decision from the engine’s own pictures (<code>render_frame</code>, contact sheets, filmstrips) and audio levels. Nothing outside MCP touched the project; <code>ffprobe</code> and <code>ffmpeg</code> only checked the exports afterwards.
+    </p>
+    <p>
+      <strong>What was hard.</strong> Nothing blocked either edit. The agent had no list of shot changes, so it took 16 contact sheets to map a 12-minute film. Measuring the mix’s loudness took about 4.5 minutes as one call with no progress. The units of a clip’s position were not explained where the agent reads them; that description has been fixed since. Each report lists every issue with its severity.
+    </p>
+    <p class="fine">
+      One debug build with FFmpeg on one Windows 11 machine, shared with other work. The footage is from two open movies, <em>Tears of Steel</em> and <em>Sintel</em>. The exports are not published.
+    </p>
+  </div>
+
+  <aside class="replay" aria-labelledby="replay-title">
+    <h3 id="replay-title">The same two kinds of edit, on three systems</h3>
+    <p>
+      Two scripted agents make the same two kinds of edit on test media, with MCP tools only: a rough cut with B-roll, loudness and a 1080p export, and a 9:16 reframe with keyframes, music and a Shorts export. They are fixed scripts, not a model. They pass 9 of 9 tests in CI on Windows, macOS and Linux, on GitHub’s hosted runners. Each run checks the calls, the timeline, the frames against reference pictures, the loudness and the exported file.
+    </p>
+    <ul class="runs">
+      {ciRuns.map((r) => (
+        <li><a href={r.href}>{r.os}, {r.gpu}<Icon name="external-link" size="sm" /></a></li>
+      ))}
+    </ul>
+    <p class="fine">CI runs are not reference-machine benchmarks. The product is verified by hand on Windows only. <a href={doc('docs/reviews/m2-exit.md')}>Read the M2 review<Icon name="external-link" size="sm" /></a></p>
+  </aside>
+</div>
+
+<style>
+  .dogfood { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+  .when { font-size: 14px; color: var(--text-muted); }
+
+  .edits { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 840px) { .edits { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .edit {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-6);
+    border: var(--border-thin) solid var(--border-default);
+    border-radius: var(--radius-lg);
+    background: var(--surface-2);
+    color: var(--text-secondary);
+  }
+  h3 { font-family: var(--font-display); font-size: 20px; line-height: 28px; color: var(--text-primary); }
+  .facts { display: flex; flex-direction: column; gap: var(--space-2); }
+  .facts div { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--space-3); }
+  .facts dt { font-size: 12px; line-height: 22px; letter-spacing: var(--eyebrow-tracking); text-transform: uppercase; color: var(--text-muted); font-weight: 650; }
+  .facts dd { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+  .link { margin-top: auto; }
+
+  .notes { display: flex; flex-direction: column; gap: var(--space-3); max-width: var(--prose-max); color: var(--text-secondary); }
+  .notes strong { color: var(--text-primary); }
+  code { font-size: var(--mono-small); color: var(--text-primary); overflow-wrap: anywhere; }
+
+  .replay {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    max-width: var(--prose-max);
+    padding: var(--space-4) var(--space-6);
+    border: var(--border-thin) solid var(--border-default);
+    border-inline-start: var(--border-thick) solid var(--border-control);
+    border-radius: var(--radius-lg);
+    background: var(--surface-2);
+    color: var(--text-secondary);
+  }
+  .runs { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+  .fine { font-size: 14px; line-height: 20px; color: var(--text-muted); }
+  a { display: inline-flex; align-items: center; gap: var(--space-1); text-decoration: underline; text-underline-offset: 2px; color: var(--text-secondary); }
+  .fine a { display: inline; }
+</style>

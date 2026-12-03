@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * ToolCatalog: the MCP surface, from src/data/mcp-tools.ts, which scripts/gen-mcp-tools.mjs generates from the
- * product repo's schema/mcp-tools.json and docs/reference/commands.md. Planned names carry the work package that adds them.
+ * product repo's schema/mcp-tools.json, docs/reference/mcp-core-tools.md and docs/reference/commands.md.
+ * Planned names carry the work package that adds them. The error paragraph is from mcp-core-tools.md ("Results"),
+ * ADR-0052 (reason codes), commit eaed5a21 (#258, closest commands) and WP-2A.12 (edit locks), at origin/main c3262d17.
  * Props: none. Includes a text filter (vanilla TS; the full list is visible without JS).
  */
 import '../../styles/area-s2.css';
@@ -12,6 +14,9 @@ import {
   CORE_TOOL_GROUPS,
   GENERIC_TOOLS,
   CATALOG_COMMAND_GROUPS,
+  UI_ONLY_COMMANDS,
+  HIDDEN_COMMANDS,
+  MCP_PROFILES,
   PLANNED_TOOL_GROUPS,
   MCP_RESOURCES,
   MCP_RESOURCES_PLANNED,
@@ -26,10 +31,14 @@ const coreCount = CORE_TOOL_GROUPS.reduce((n, g) => n + g.tools.length, 0);
 const minimalCount = CORE_TOOL_GROUPS.reduce((n, g) => n + g.tools.filter((t) => t.minimal).length, 0) + GENERIC_TOOLS.length;
 const catalogCount = CATALOG_COMMAND_GROUPS.reduce((n, g) => n + g.commands.length, 0);
 const COMMANDS_DOC = `${LINKS.repo}/blob/main/docs/reference/commands.md`;
+const CORE_DOC = `${LINKS.repo}/blob/main/docs/reference/mcp-core-tools.md`;
+const standard = MCP_PROFILES.find((p) => p.name === 'standard');
+const minimal = MCP_PROFILES.find((p) => p.name === 'minimal');
+const fmt = (n: number) => n.toLocaleString('en-US');
 ---
 <div class="catalog" data-catalog>
   <div class="bar">
-    <StatusChip status="built" label="Built, v0" />
+    <StatusChip status="built" label="Built, pre-alpha" />
     <p class="bar-note">Generated from the product repository at <code>{CATALOG_COMMIT}</code>: the tools <code>tools/list</code> returns, and the commands behind <code>cutweave_execute</code>. Planned names are marked with the work package that adds them.</p>
   </div>
 
@@ -40,7 +49,7 @@ const COMMANDS_DOC = `${LINKS.repo}/blob/main/docs/reference/commands.md`;
   </div>
 
   <h3 class="h" id="core-tools">Listed today <span class="muted">({coreCount} tools, plus the four generic ones, on the standard profile)</span></h3>
-  <p class="blurb">Always visible to the agent. Each carries annotations for read-only, destructive and idempotent. The <span class="tag">minimal</span> mark means the tool is also on the minimal profile, which lists {minimalCount} tools in all for small context windows. <code>render_frame</code> returns an image block with structured metadata.</p>
+  <p class="blurb">Always visible to the agent. Each carries annotations for read-only, destructive and idempotent. <code>render_frame</code> and <code>render_contact_sheet</code> return an image block with structured metadata. The <span class="tag">minimal</span> mark means the tool is also on the minimal profile, which lists {minimalCount} tools in all for small context windows. The <span class="tag">loaded first</span> mark asks a client that defers tool definitions, such as Claude Code, to load the tool at the start.</p>
   <div class="groups">
     {CORE_TOOL_GROUPS.map((g) => (
       <section class="group" data-group aria-labelledby={`g-${g.id}`}>
@@ -49,7 +58,9 @@ const COMMANDS_DOC = `${LINKS.repo}/blob/main/docs/reference/commands.md`;
           {g.tools.map((t) => (
             <li data-item data-text={`${t.name} ${t.does}`.toLowerCase()}>
               <code class="name">{t.name}</code>
+              {t.image && <AgentBadge size="sm" label="Image" />}
               {t.minimal && <span class="tag">minimal</span>}
+              {t.alwaysLoad && <span class="tag">loaded first</span>}
               <span class="does">{t.does}</span>
             </li>
           ))}
@@ -59,20 +70,44 @@ const COMMANDS_DOC = `${LINKS.repo}/blob/main/docs/reference/commands.md`;
   </div>
 
   <h3 class="h" id="generic-tools">Four generic tools for the long tail</h3>
-  <p class="blurb">Every other command is reached through these, so the tool list stays small. Both profiles list all four. The budget is 12 tools or 3k tokens for the minimal profile and 36 tools or 8k tokens for the standard one.</p>
+  <p class="blurb">Every other command is reached through these, so the tool list stays small. Every profile lists all four.</p>
   <section class="group" data-group aria-labelledby="generic-tools">
     <ul>
       {GENERIC_TOOLS.map((t) => (
         <li data-item data-text={`${t.name} ${t.does}`.toLowerCase()}>
           <code class="name">{t.name}</code>
+          {t.alwaysLoad && <span class="tag">loaded first</span>}
           <span class="does">{t.does}</span>
         </li>
       ))}
     </ul>
   </section>
 
+  <h3 class="h" id="profiles">Four tool lists <span class="muted">(pick one per client)</span></h3>
+  <p class="blurb">The tool list is the setup’s choice and stays fixed for a session. Every list has the four generic tools, so none hides a command. The sizes are checked in CI against a budget: the standard list is about {fmt(standard?.tokens ?? 0)} tokens of {fmt(standard?.maxTokens ?? 0)}, the minimal one about {fmt(minimal?.tokens ?? 0)} of {fmt(minimal?.maxTokens ?? 0)}. <a href={CORE_DOC}>Read the core tool reference</a>.</p>
+  <div class="table-wrap">
+    <table class="profiles">
+      <thead>
+        <tr><th scope="col">List</th><th scope="col">Tools</th><th scope="col">Tokens, about</th><th scope="col">For</th></tr>
+      </thead>
+      <tbody>
+        {MCP_PROFILES.map((p) => (
+          <tr>
+            <th scope="row"><code class="name">{p.name}</code><span class="route">{p.route}</span></th>
+            <td class="n">{p.tools} <span class="of">of {p.maxTools}</span></td>
+            <td class="n">{fmt(p.tokens)} <span class="of">of {fmt(p.maxTokens)}</span></td>
+            <td>{p.use}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="h" id="errors">When a call fails</h3>
+  <p class="blurb">An error comes back as a tool result with a code (<code>not_found</code>, <code>conflict</code>, <code>invalid</code> and a few more), a message, the path of the argument when known, and a hint on what to do next. Some errors also carry a reason a program can read, such as <code>project.locked</code>, so a client need not match English text. An unknown command name answers with the closest commands. If you are dragging a clip, an agent cannot change it: the error names who holds it and when to retry.</p>
+
   <h3 class="h" id="via-execute">Reached through <code>cutweave_execute</code> <span class="muted">({catalogCount} commands)</span></h3>
-  <p class="blurb">The engine registers {REGISTERED_COMMANDS} commands and queries; these {catalogCount} are not listed as tools. Find one with <code>cutweave_search_commands</code>, read its schema with <code>cutweave_describe_command</code>, then run it as a step. Several steps in one call are one transaction and one undo step. The full list is in the <a href={COMMANDS_DOC}>command reference</a>.</p>
+  <p class="blurb">The engine registers {REGISTERED_COMMANDS} commands and queries, plus the two renderer queries behind <code>render_frame</code> and <code>render_contact_sheet</code>. These {catalogCount} are not listed as tools. Find one with <code>cutweave_search_commands</code>, read its schema with <code>cutweave_describe_command</code>, then run it as a step. Several steps in one call are one transaction and one undo step. The full list is in the <a href={COMMANDS_DOC}>command reference</a>.</p>
   <div class="groups">
     {CATALOG_COMMAND_GROUPS.map((g) => (
       <section class="group" data-group aria-labelledby={`c-${g.id}`}>
@@ -86,8 +121,10 @@ const COMMANDS_DOC = `${LINKS.repo}/blob/main/docs/reference/commands.md`;
     ))}
   </div>
 
+  <p class="blurb">Not for agents: {UI_ONLY_COMMANDS.length} settings only the app may change, such as <code>project.set_allowed_roots</code> (the folders agents may use), are refused to an agent’s credential. {HIDDEN_COMMANDS.length} internal commands are not exposed at all, such as the one import uses to register a probed file; an agent imports with <code>media_import</code>, which probes the file itself.</p>
+
   <h3 class="h" id="planned-tools">Planned <span class="muted">(not listed yet)</span></h3>
-  <p class="blurb"><StatusChip status="planned" label="Planned" /> Named in the architecture or the work breakdown, not in <code>tools/list</code> yet. Rendered frames and export are built; contact sheets, filmstrips, waveforms, text, captions and AI are not. The list may change.</p>
+  <p class="blurb"><StatusChip status="planned" label="Planned" /> Named in the architecture or the work breakdown, not in <code>tools/list</code> yet. Frames, contact sheets and export are built and listed. Filmstrips and waveforms are built and stay commands, reached with <code>cutweave_query</code>. Text commands exist; captions, effects and AI do not. The list may change.</p>
   <div class="groups">
     {PLANNED_TOOL_GROUPS.map((g) => (
       <section class="group" data-group aria-labelledby={`p-${g.id}`}>
@@ -264,4 +301,13 @@ const COMMANDS_DOC = `${LINKS.repo}/blob/main/docs/reference/commands.md`;
   .t-name { font-weight: 650; }
   .transports .does { flex-basis: auto; }
   .empty { color: var(--text-secondary); }
+
+  .table-wrap { overflow-x: auto; max-width: 100%; }
+  .profiles { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; }
+  .profiles th, .profiles td { padding: var(--space-2) var(--space-3); border-bottom: var(--border-thin) solid var(--border-default); text-align: start; vertical-align: top; color: var(--text-secondary); }
+  .profiles thead th { font-size: 12px; letter-spacing: var(--eyebrow-tracking); text-transform: uppercase; font-weight: 650; }
+  .profiles tbody th { white-space: nowrap; }
+  .profiles .route { display: block; font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); }
+  .profiles .n { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+  .profiles .of { color: var(--text-muted); }
 </style>

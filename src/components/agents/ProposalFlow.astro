@@ -5,6 +5,8 @@
  * one undo step, plus per-actor history and checkpoints. Illustrative: real tool and actor names,
  * invented values. Accept and Reject on the sample bar are interactive (vanilla TS); Reset restores it.
  * Proposals as a UI feature are Phase 6 (WP-6I.04, 6I.08); the proposal transaction kind is ADR-0017.
+ * Built today (product repo at origin/main c3262d17): per-actor undo and redo, checkpoints as listed tools (edit_checkpoint,
+ * edit_restore; WP-2I.03) and edit locks between people and agents (WP-2A.12, arch §5.2).
  */
 import '../../styles/area-s2.css';
 import Icon from '../ui/Icon.astro';
@@ -52,6 +54,8 @@ const history = [
     <button type="button" class="reset" data-reset hidden>Reset the sample</button>
   </figure>
 
+  <p class="built"><StatusChip status="built" label="Built today" /> <span><strong>Edit locks.</strong> While you drag a clip, an agent cannot change it. The engine refuses the call, names who holds the clip and says when to retry, and the editor marks the clip as in use.</span></p>
+
   <div class="two">
     <section aria-labelledby="hist-h" class="panel">
       <h3 id="hist-h">History shows who did what</h3>
@@ -67,10 +71,10 @@ const history = [
     </section>
     <section aria-labelledby="ckpt-h" class="panel">
       <h3 id="ckpt-h">Checkpoints are cheap</h3>
-      <p class="sub">The document uses persistent snapshots, so naming a state costs almost nothing and restoring it is one command.</p>
+      <p class="sub">The document uses persistent snapshots, so naming a state costs almost nothing and restoring it is one undoable command. Both are listed tools.</p>
       <ul class="ckpt">
         <li><code>edit_checkpoint &#123; name: "before-cuts" &#125;</code></li>
-        <li><code>edit.restore &#123; checkpoint: "before-cuts" &#125;</code></li>
+        <li><code>edit_restore &#123; checkpoint: "before-cuts" &#125;</code></li>
       </ul>
     </section>
   </div>
@@ -201,6 +205,8 @@ const history = [
   .btn:disabled { background: var(--surface-2); color: var(--text-disabled); border-color: var(--border-subtle); cursor: not-allowed; }
 
   .result { color: var(--text-secondary); font-size: 15px; min-height: 22px; }
+  .built { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); max-width: var(--prose-max); color: var(--text-secondary); }
+  .built strong { color: var(--text-primary); }
   .reset {
     align-self: flex-start;
     padding: 0;

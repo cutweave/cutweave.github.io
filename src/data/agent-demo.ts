@@ -3,9 +3,11 @@
  * Script for the "Watch an agent edit" demo (components/demo/AgentDemo.astro).
  *
  * ILLUSTRATIVE. The tool names are real or planned (the MCP catalog in src/data/mcp-tools.ts): project_info,
- * media_list, cutweave_execute, render_frame and export_start exist today; caption_generate, caption_style,
- * render_contact_sheet and the silence.remove, filler.remove and caption.generate steps are planned. The contact sheet
- * here is "of the proposed cut": render_frame renders the committed document only, so previewing an open proposal is planned. Every value
+ * media_list, cutweave_execute, render_frame, render_contact_sheet and export_start exist today (render_contact_sheet is
+ * listed since ADR-0053, product origin/main c3262d17; `count` is its real parameter); caption_generate, caption_style and
+ * the silence.remove, filler.remove and caption.generate steps are planned. The contact sheet here is "of the proposed
+ * cut": render_frame and render_contact_sheet render the committed document only, so the `proposal` argument and
+ * previewing an open proposal are planned. Every value
  * (ids, counts, durations, costs) is invented, and the proposal flow is the plan. Costs use the brand format
  * "~$0.04 · <model> via <provider>" with provider names from the inventory (section 6.2).
  *
@@ -264,7 +266,7 @@ export const agentDemo: DemoScript = {
       timeline: { silences: 'ghost', captions: 'ghost' },
       dwell: 3400,
       entries: [
-        { type: 'call', tool: 'render_contact_sheet', args: '{ "frames": 6, "proposal": "prop_7f3a" }' },
+        { type: 'call', tool: 'render_contact_sheet', args: '{ "count": 6, "proposal": "prop_7f3a" }' },
         {
           type: 'image',
           mime: 'image/jpeg',
