@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Measured results, in two groups with two honesty labels.
-//   Updated for product origin/main e129848 (2026-11-26): M1 gate numbers and Phase 1 work packages added.
+// Measured results, in three groups with three honesty labels.
+//   Updated for product origin/main c3262d17 (2026-12-03): the formal M2 run on the reference machine added; work-package
+//   numbers it replaces (export speed, edit round trip, proxy scrub) removed from the work-package group.
+//   Reference machine: docs/content-inventory.md section 9 "Formal run on the reference machine" (docs/reviews/m2-exit.md
+//   section 2). Label "Measured on the reference machine": one interim Windows machine with an AMD integrated GPU.
 //   Spikes (Phase 0 prototypes): docs/content-inventory.md section 9 "Benchmark numbers from spikes" (M0 and each
 //   spike README). Label "Measured in a spike", one Windows laptop.
 //   Work packages (the real code, since Phase 0): docs/content-inventory.md section 9 "Numbers measured in
 //   work-package tests". Label "Measured in a work package test", one dev machine. Sources are merge and commit
 //   messages in the product repo; each item carries its WP id.
-// GAP-09: all of these are informal. Formal runs on reference hardware (issue #45) and on macOS and Linux are
-// pending. Replace with the budget dashboard when WP-7D lands.
+// GAP-09 (partly closed): the M2 numbers are formal, on one Windows reference machine. macOS and Linux reference runs are
+// waived until those machines exist. Replace with the budget dashboard when WP-7D lands.
 
 export interface ProofItem {
   id: string;
@@ -23,7 +26,33 @@ export interface ProofItem {
   source?: string;
   /** Included in the short landing-page variant of its group. */
   featured?: boolean;
+  /** Against its architecture §19 budget, for the reference-machine group. Misses are shown as plainly as passes. */
+  verdict?: 'pass' | 'miss';
 }
+
+/** The formal M2 run on the reference machine (docs/reviews/m2-exit.md section 2), release build, quiet machine. */
+export const PROOF_REF: ProofItem[] = [
+  { id: 'ref-timeline', value: '60', unit: 'fps', label: 'Timeline, 5,000 items', verdict: 'pass', featured: true,
+    meaning: 'Panning and zooming, frame p95 16.8 ms. Budget 55 fps.' },
+  { id: 'ref-rtt', value: '12.7', unit: 'ms', label: 'Edit round trip in the app, p95', verdict: 'pass', featured: true,
+    meaning: 'From the editor to the engine and back on screen. 0.9 ms of it in the engine. Budget 16 ms.' },
+  { id: 'ref-open', value: '0.20', unit: 's', label: 'Open a 1-hour project', verdict: 'pass',
+    meaning: '27 ms of it in the engine. Budget 2 s.' },
+  { id: 'ref-scrub', value: '21.7', unit: 'ms', label: 'Scrub, proxy or intra-frame, p95', verdict: 'pass', featured: true,
+    meaning: 'Budget 80 ms.' },
+  { id: 'ref-scrub4k', value: '182', unit: 'ms', label: 'Scrub, 4K long-GOP, p95', verdict: 'miss', featured: true,
+    meaning: 'Misses the 150 ms budget on 1-second GOPs. Converting the whole 4K frame on the GPU costs 35 to 55 ms per seek. 8-second GOPs take 730 ms and scrub through proxies. Waived until M3 (#311).' },
+  { id: 'ref-1080p60', value: '1,350', unit: 'dropped frames', label: '1080p60 playback, 60 s', verdict: 'miss', featured: true,
+    meaning: 'Misses the budget of none: median of three runs, 1,598 in the worst. Three 1080p layers with blends and a caption take about 25 ms a frame on this GPU, against 16.7 ms. Waived until M3 (#311).' },
+  { id: 'ref-av', value: '1.2', unit: 'ms', label: 'A/V offset, p95', verdict: 'pass',
+    meaning: 'Worst 10.4 ms in three runs. A 30-minute soak had no drift. Budget 40 ms.' },
+  { id: 'ref-export', value: '2.98×', unit: 'real time', label: '1080p export', verdict: 'pass', featured: true,
+    meaning: 'Budget 2×.' },
+  { id: 'ref-start', value: '1.19', unit: 's', label: 'App start', verdict: 'pass',
+    meaning: 'Budget 2.5 s.' },
+  { id: 'ref-memory', value: '644', unit: 'MB', label: 'Idle memory', verdict: 'pass',
+    meaning: 'Budget 1.5 GB.' },
+];
 
 /** Phase 0 spikes. Throwaway prototypes, not product code. */
 export const PROOF: ProofItem[] = [
@@ -51,18 +80,14 @@ export const PROOF_WP: ProofItem[] = [
     meaning: 'The same cut made by hand in the editor and by a scripted agent over MCP exports a byte-identical 12 s 1080p MP4.' },
   { id: 'seek', value: '500/500', label: 'Frame-exact seeks, every test file', source: 'WP-1D.03', featured: true,
     meaning: '4K long-GOP H.264, HEVC 10-bit, ProRes, variable frame rate and open GOP, on generated media.' },
-  { id: 'export', value: '3.0×', unit: 'realtime', label: '1080p30 export with NVENC', source: 'WP-1E.03b', featured: true,
-    meaning: '20 s exported in 6.6 s with NVENC, and 7.0 s (2.9×) with AMF, in a debug build on a loaded laptop. Budget 2×. Software x264 is the fallback.' },
   { id: 'psnr', value: '47.7–48.9', unit: 'dB', label: 'Exported frame against rendered frame', source: 'WP-1O.04',
     meaning: 'Frames 30, 150 and 255 of the M1 export, decoded and compared with the same frames from cutweave render, in the export’s own BT.709 4:2:0 color space. Converted back to RGB it is 35.3 to 37.5 dB, which is chroma subsampling on saturated test bars.' },
-  { id: 'golden18', value: '18/18', label: 'Golden frames bit-identical', source: 'WP-1O.04',
+  { id: 'golden18', value: '18/18', label: 'Golden frames bit-identical', source: 'WP-1O.04', featured: true,
     meaning: 'Six projects rendered on the software adapter, each identical to its reference, and identical again through the export readback. CLI, MCP and RPC saved documents match in 8 of 8 parity tests.' },
   { id: 'proxy', value: '2.0–3.3×', unit: 'realtime', label: 'Proxy generation for 4K', source: 'WP-2F.01',
-    meaning: 'Background proxies for 4K sources, resuming after a hard kill. Scrubbing a proxy takes p95 1.8 ms.' },
+    meaning: 'Background proxies for 4K sources, resuming after a hard kill, with 502 of 502 variable-frame-rate frames mapped.' },
   { id: 'rtt', value: '26', unit: 'µs', label: 'No-op command, p95', source: 'WP-1B.03',
     meaning: 'A do-nothing command through the single-writer document actor. The budget for a full edit round trip is 16 ms.' },
-  { id: 'rpc', value: '0.81', unit: 'ms', label: 'Edit over WebSocket, p95', source: 'WP-1I.02',
-    meaning: 'A clip.trim and its change event on a 400-item project with a journal, in a debug build on a loaded machine. Budget 16 ms.' },
   { id: 'kill', value: '20', unit: 'random kills', label: 'Crash recovery', source: 'WP-1C.02',
     meaning: 'A 500-operation session was killed at 20 random points. Each time, recovery matched the uninterrupted run.' },
   { id: 'audio-wp', value: '0', unit: 'underruns', label: 'Real audio device, 10 minutes', source: 'WP-1G.02',
@@ -77,9 +102,12 @@ export const PROOF_WP: ProofItem[] = [
     meaning: 'Each GPU reproduces its own golden frames bit for bit, and every set is within one 8-bit code of the software renderer.' },
 ];
 
+export const PROOF_REF_LABEL = 'Measured on the reference machine';
+export const PROOF_REF_FOOTNOTE =
+  'Formal run for the M2 exit, 3 December 2026: ref-win-igpu, an interim reference machine (a Windows laptop with an AMD Radeon integrated GPU), release build, nothing else running. macOS and Linux not measured.';
 export const PROOF_LABEL = 'Measured in a spike';
 export const PROOF_FOOTNOTE = 'Informal, one Windows laptop. Formal runs pending.';
 export const PROOF_WP_LABEL = 'Measured in a work package test';
 export const PROOF_WP_FOOTNOTE = 'Informal, one dev machine. Formal runs pending.';
 export const PROOF_BLOCKED =
-  'Not measured yet: macOS and Linux (deferred until those machines exist), the reference-hardware runs, and the Phase 2 benchmarks for timeline pan and zoom, scrub and playback (WP-2J).';
+  'Not measured yet: the budgets on macOS and Linux (waived until reference machines exist), and crashes inside export and proxy jobs on real media (#424). Two Windows budgets miss and are due at M3 exit (#311).';

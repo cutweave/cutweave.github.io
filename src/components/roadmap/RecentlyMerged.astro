@@ -2,23 +2,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * RecentlyMerged: the work packages merged since Phase 0 closed, grouped by area, each with its merge date,
- * work package id and merge commit. Built is not the same as usable: the section that holds this component says so.
- * Data: src/data/roadmap.ts (MERGED_P2, MERGED_P1_LATE, MERGED_P1_EARLY), from the product repo's first-parent merge history.
+ * work package id and merge commit, or its issue where it landed through an integration batch. Built is not the same as usable: the section that holds this component says so.
+ * Data: src/data/roadmap.ts (MERGED_P3, MERGED_P2, MERGED_P1_LATE, MERGED_P1_EARLY), from the product repo's merge history.
  * Props:
- *  - set?: 'p2' | 'p1-late' | 'p1-early'   which list to show (default 'p2')
+ *  - set?: 'p3' | 'p2' | 'p1-late' | 'p1-early'   which list to show (default 'p2')
  *  - headingLevel?: 3 | 4   level for the area headings (default 3)
  */
 import '../../styles/area-s3.css';
 import '../../styles/area-progress.css';
-import { MERGED_P2, MERGED_P1_LATE, MERGED_P1_EARLY } from '../../data/roadmap';
+import { MERGED_P3, MERGED_P2, MERGED_P1_LATE, MERGED_P1_EARLY } from '../../data/roadmap';
 import { LINKS } from '../../site';
 
 interface Props {
-  set?: 'p2' | 'p1-late' | 'p1-early';
+  set?: 'p3' | 'p2' | 'p1-late' | 'p1-early';
   headingLevel?: 3 | 4;
 }
 const { set = 'p2', headingLevel = 3 } = Astro.props;
-const lists = { p2: MERGED_P2, 'p1-late': MERGED_P1_LATE, 'p1-early': MERGED_P1_EARLY };
+const lists = { p3: MERGED_P3, p2: MERGED_P2, 'p1-late': MERGED_P1_LATE, 'p1-early': MERGED_P1_EARLY };
 const groups = lists[set];
 const Heading = `h${headingLevel}` as 'h3';
 
@@ -43,6 +43,12 @@ const day = (iso: string) => fmt.format(new Date(`${iso}T00:00:00Z`));
                 <>
                   {i > 0 && ' '}
                   <a href={`${LINKS.repo}/commit/${c}`} target="_blank" rel="noopener" aria-label={`Merge commit ${c}, opens GitHub`}>{c}</a>
+                </>
+              ))}
+              {(it.issues ?? []).map((n, i) => (
+                <>
+                  {(i > 0 || it.commits.length > 0) && ' '}
+                  <a href={`${LINKS.repo}/issues/${n}`} target="_blank" rel="noopener" aria-label={`Issue ${n}, opens GitHub`}>#{n}</a>
                 </>
               ))}
             </p>
