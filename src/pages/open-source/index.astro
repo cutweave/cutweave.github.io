@@ -1,7 +1,7 @@
 ---
 // SPDX-License-Identifier: GPL-3.0-or-later
 // /open-source/: license model, plugin layers, files and keys, how it is built, how to contribute.
-// Facts: docs/content-inventory.md sections 2.5, 2.6, 7 and 11 (status as of product origin/main e129848, 2026-11-26).
+// Facts: docs/content-inventory.md sections 2.5, 2.6, 7 and 11 (status as of product origin/main c3262d17, 2026-12-03).
 // GAP-17: the plugin exception is a draft pending legal review. State it as in effect once ADR-0011 review closes.
 // GAP-15: short privacy note only; a full privacy page arrives with WP-7F.04.
 // GAP-11: GitHub is the only community channel; Discussions and a chat link arrive with WP-7G.03.
@@ -41,7 +41,7 @@ const contribute = [
           open folder of files you can read.
         </p>
         <p class="stamp">
-          <StatusChip status="in-progress" label="Pre-alpha · Phase 2 of 7" />
+          <StatusChip status="in-progress" label="Pre-alpha · Phase 3 of 7" />
           <span>The license and the code are real today. Most of the product promises below are plans.</span>
         </p>
         <div class="actions">
@@ -82,7 +82,7 @@ const contribute = [
   </Section>
 
   <Section id="plugins" tone="raised" eyebrow="Extensibility" title="Plugins at every layer" lede="From a folder of LUTs to a WASM provider adapter, each layer has one job and its own sandbox. You can see what you would build at each one.">
-    <div class="status-line"><StatusChip status="planned" label="Planned · Phase 6" /><span>No plugin can be installed or run today. This is the design.</span></div>
+    <div class="status-line"><StatusChip status="planned" label="Planned · Phase 6" /><span>No plugin can be installed or run today. The first piece, a plugin manifest with discovery and a registry of contributions, is in the engine (WP-3B.01). The rest is the design.</span></div>
     <PluginLayers headingLevel={3} />
   </Section>
 
@@ -91,7 +91,7 @@ const contribute = [
       <Card as="li">
         <div><StatusChip status="built" label="Built · Windows only" /></div>
         <h3 class="card-title">An open project folder</h3>
-        <p class="card-text">A JSON document, a journal and rotating backups, in a folder you can open, copy and version. Saving is atomic, the journal replays after a crash, and autosave keeps the last ten backups. The editor has save, save as, open and recent projects, and a restore dialog after a crash.</p>
+        <p class="card-text">A JSON document, a journal and rotating backups, in a folder you can open, copy and version. Saving is atomic, the journal replays after a crash, and autosave keeps the last ten backups. The editor has save, save as, open and recent projects, and a restore dialog after a crash. Collect files and Archive project copy a project and every file it uses into one folder or a zip.</p>
       </Card>
       <Card as="li">
         <div><StatusChip status="planned" label="Planned · P5" /></div>
@@ -124,8 +124,8 @@ const contribute = [
         <h3 class="card-title">Most of the code is written by AI agents</h3>
         <p class="card-text">
           Most of this code is written by AI coding agents working from public work packages. People review it, and
-          human review capacity is the bottleneck. Between 23 and 26 November 2026 the main branch took {AS_OF.commitsSince} commits
-          and {AS_OF.mergesSince} merges, including the Phase 1 sign-off and 26 Phase 2 work packages: <a href="/roadmap/#recent">see the list</a>. AI-assisted contributions are welcome under
+          human review capacity is the bottleneck. Between 26 November and 3 December 2026 the main branch took {AS_OF.commitsSince.toLocaleString('en-GB')} commits
+          and {AS_OF.mergesSince} merges, including the rest of Phase 2 and the M2 sign-off: <a href="/roadmap/#recent">see the list</a>. AI-assisted contributions are welcome under
           the rules in <a href={LINKS.contributing}>CONTRIBUTING.md</a>.
         </p>
       </div>
