@@ -3,9 +3,10 @@
 /**
  * CreatorVignettes: four small design-preview vignettes of the CapCut-familiar workflow (site plan section 5.4):
  * caption styles, text-based editing, the magnetic timeline, and 9:16 beside 16:9.
- * Each is HTML/CSS drawn from tokens, labelled "Design preview", with a planned StatusChip from
- * docs/content-inventory.md sections 3.1, 3.2 and 2.2 (captions and text editing P3, timeline and workspaces P2).
- * GAP-01: replace with real editor screenshots once the editor exists.
+ * Each is HTML/CSS drawn from tokens, labelled "Design preview", with a StatusChip from docs/content-inventory.md
+ * sections 3.1, 3.2 and 2.2 (captions and text editing planned for P3; the magnetic timeline and 9:16 and 16:9
+ * sequences built in P2, Windows only).
+ * GAP-01: replace with real editor screenshots once a designed screenshot set exists (the timeline and sequences are built).
  * No props. Headings are h3.
  */
 import '../../styles/area-s4.css';
@@ -74,13 +75,13 @@ const main = [
   <Card as="article" tone="raised" class="card" aria-labelledby="v-timeline">
     <header class="top">
       <h3 id="v-timeline">Magnetic timeline</h3>
-      <span class="meta"><span class="preview">Design preview</span><StatusChip status="planned" label="Planned · Phase 2" /></span>
+      <span class="meta"><span class="preview">Design preview</span><StatusChip status="built" label="Built · Windows only" /></span>
     </header>
-    <p class="desc">Delete a clip and the ones after it close the gap. Everything stays in sync.</p>
+    <p class="desc">Delete a clip and the ones after it close the gap. Linked sound and attached clips move with it.</p>
     <div class="tl" aria-hidden="true">
       <div class="lane lane-top">
-        <span class="seg seg-graphics" style="--w: 38; --x: 6">Title</span>
-        <span class="seg seg-captions" style="--w: 40">Captions</span>
+        <span class="seg seg-media" style="--w: 38; --x: 6">B-roll</span>
+        <span class="seg seg-media" style="--w: 40">Overlay</span>
       </div>
       <div class="lane">
         {main.map((c) => <span class={`seg seg-${c.family}`} style={`--w: ${c.w}`}>{c.label}</span>)}
@@ -91,15 +92,15 @@ const main = [
       </div>
       <span class="head"></span>
     </div>
-    <p class="sr-only">A timeline with a title and captions above three video clips, and a music clip below.</p>
+    <p class="sr-only">A timeline with two overlay clips above three video clips on the main track, and a music clip below.</p>
   </Card>
 
   <Card as="article" tone="raised" class="card" aria-labelledby="v-formats">
     <header class="top">
       <h3 id="v-formats">Short and long form</h3>
-      <span class="meta"><span class="preview">Design preview</span><StatusChip status="planned" label="Planned · Phase 2" /></span>
+      <span class="meta"><span class="preview">Design preview</span><StatusChip status="built" label="Built · Windows only" /></span>
     </header>
-    <p class="desc">One workspace for 9:16 shorts, one for 16:9 YouTube. Same project, same timeline.</p>
+    <p class="desc">A 9:16 short and a 16:9 YouTube cut as two sequences in one project, with a blurred fill behind a vertical frame.</p>
     <div class="formats" aria-hidden="true">
       <div class="shape shape-v" data-theme="dark"><span class="ratio">9:16</span><span class="bar"></span></div>
       <div class="shape shape-h" data-theme="dark"><span class="ratio">16:9</span><span class="bar"></span></div>

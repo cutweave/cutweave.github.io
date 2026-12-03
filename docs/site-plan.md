@@ -6,7 +6,7 @@ This plan is the contract for every agent building the site. If something here c
 
 ## 1. Goal and audience
 
-The site sells **the approach and the proof**, not a download. The project is pre-alpha (Phase 1 of 7). Visitors should leave knowing three things: an agent can edit in Cutweave without screenshots, the editor is meant to feel like CapCut but belong to you, and the work is happening in the open right now.
+The site sells **the approach and the proof**, not a download. The project is pre-alpha (Phase 3 of 7 since M2 was signed off on 2026-12-03). Visitors should leave knowing three things: an agent can edit in Cutweave without screenshots, the editor is meant to feel like CapCut but belong to you, and the work is happening in the open right now.
 
 Audiences, in launch order:
 1. **Agent builders and developers** (MCP users, Claude Code / Codex / Cursor people). They respond to concrete tool names, transcripts, architecture and numbers.
@@ -18,7 +18,7 @@ Audiences, in launch order:
 - **Headline (home hero):** "Edit by hand. Or hand it to an agent."
 - **Subhead:** "Cutweave is an open-source video editor for creators and their AI agents. Every edit is a command, so you and your agent work on the same timeline, and the agent sees rendered frames, not screenshots."
 - **Second line for creators:** "CapCut-class editing you own: no account, no watermark, your own AI keys."
-- **Status chip (always visible in the hero):** "Pre-alpha · Phase 2 of 7 · No download yet"
+- **Status chip (always visible in the hero):** "Pre-alpha · Phase 3 of 7 · No download yet"
 - **Hero actions:** primary (marigold) "See an agent edit" → `#demo`; secondary "Follow on GitHub" → https://github.com/cutweave/cutweave.
 - **Spare lines to reuse:** "Agents see frames, not screenshots." · "No account. No watermark. No paywall." · "Say what it costs before it runs." · "Every edit is a command."
 
@@ -34,6 +34,8 @@ Every visual or claim carries one of these labels when it is not a shipped featu
 |---|---|---|
 | **Design preview** | HTML/CSS recreations of the editor built from the design system | small chip on the visual's corner |
 | **Illustrative** | Scripted demos that use real tool names with invented values | chip + one-line footnote |
+| **Measured on the reference machine** | Formal benchmark runs on a named reference machine (first: the M2 exit, `ref-win-igpu`) | footnote naming the machine, the build and the date; each number says whether it passes or misses its budget |
+| **Measured in a work package test** | Numbers from tests in the real code, from merge and commit messages | footnote: "Informal, one dev machine. Formal runs pending." |
 | **Measured in a spike** | Benchmark numbers from Phase 0 spikes | footnote: "Informal, one Windows laptop. Formal runs pending." |
 | `StatusChip`: built / in progress / planned / later | Features and comparison cells | always icon + word |
 
@@ -66,8 +68,8 @@ Header nav: **Agents · How it works · Compare · Roadmap · Open source** + Gi
 6. **AI without lock-in.** Provider names from the inventory (as text, not logos), a cost chip in the brand format "~$0.40 · Kling 3.0 via fal", the three-tier spending authority in one line each, keys in the OS keychain, local models optional. Label planned · Phase 5.
 7. **Plugins at every layer.** L0 data → L1 WGSL effects → L1.5 TSX compositions → L2 WASM → L3 UI panels (L4 native later). One tiny snippet. Planned · Phase 6.
 8. **Compared with CapCut (teaser).** 6–8 rows from the comparison, link to `/compare/`.
-9. **Proof, measured in spikes.** Four numbers: scrub p95 49.5 ms (budget 80), 5,000 clips at 60 fps, 35/35 sandbox escapes contained, 3/3 agent runs with no screenshots. Footnote the caveat.
-10. **Roadmap teaser.** P0–P7 strip with marigold "you are here" at P1. Link to `/roadmap/`.
+9. **Proof.** The featured numbers from the formal reference-machine run, misses included, then the featured work-package numbers. Each group carries its label and footnote.
+10. **Roadmap teaser.** P0–P7 strip with marigold "you are here" at the current phase (P3). Link to `/roadmap/`.
 11. **FAQ.** Is it ready? Do I need an account? What do AI features cost? Why GPL? Can I build plugins? Will it run on the web or mobile? Who builds it? (Answers from the inventory.)
 12. **Closing.** "Follow the build" with primary "Follow on GitHub" and secondary "Read the architecture".
 

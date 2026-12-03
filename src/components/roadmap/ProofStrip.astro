@@ -1,17 +1,18 @@
 ---
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * ProofStrip: measured results as large numbers with a one-line meaning each, in two honesty groups.
+ * ProofStrip: measured results as large numbers with a one-line meaning each, in three honesty groups.
+ *  - "Measured on the reference machine": the formal M2 run, with each number marked as passing or missing its budget.
  *  - "Measured in a work package test": the real code, footnote "Informal, one dev machine. Formal runs pending."
  *  - "Measured in a spike": Phase 0 prototypes, footnote "Informal, one Windows laptop. Formal runs pending."
- * GAP-09: informal numbers; replace with the formal, multi-OS budget dashboard (WP-0C.04, 0D.02, 0E.03, 0F.03, WP-7D).
+ * GAP-09 (partly closed): the M2 run is formal on one Windows machine; replace with the multi-OS budget dashboard (WP-7D).
  * Props:
  *  - variant?: 'full' | 'four' | 'wp' | 'both'
- *        full = every number, work-package group first, then spikes, plus the plain note on what has not been
- *               measured yet: macOS, Linux, reference machines and the Phase 2 benchmarks (default).
+ *        full = every number: reference machine, then work packages, then spikes, plus the plain note on what has
+ *               not been measured yet: macOS, Linux and crashes inside export and proxy jobs (default).
  *        four = the four featured spike numbers (scrub p95, 5,000 clips, 35/35 sandbox escapes, 3/3 agent runs).
  *        wp   = the four featured work-package numbers.
- *        both = wp then four, for the landing page.
+ *        both = the featured reference-machine numbers, then the featured work-package numbers, for the landing page.
  *  - showBlocked?: boolean       show the "not measured yet" note (default: true for full, false otherwise)
  *  - headingLevel?: 2 | 3 | 4    level of the visually small label heading (default 3)
  * Data: src/data/proof.ts.
@@ -20,7 +21,8 @@ import '../../styles/area-s3.css';
 import '../../styles/area-progress.css';
 import Icon from '../ui/Icon.astro';
 import {
-  PROOF, PROOF_WP, PROOF_LABEL, PROOF_FOOTNOTE, PROOF_WP_LABEL, PROOF_WP_FOOTNOTE, PROOF_BLOCKED,
+  PROOF, PROOF_WP, PROOF_REF, PROOF_LABEL, PROOF_FOOTNOTE, PROOF_WP_LABEL, PROOF_WP_FOOTNOTE, PROOF_REF_LABEL,
+  PROOF_REF_FOOTNOTE, PROOF_BLOCKED,
   type ProofItem,
 } from '../../data/proof';
 
@@ -33,13 +35,14 @@ const { variant = 'full', showBlocked = variant === 'full', headingLevel = 3 } =
 const feat = (xs: ProofItem[]) => xs.filter((p) => p.featured);
 const groups: { id: string; label: string; foot: string; items: ProofItem[] }[] = [];
 if (variant === 'full') {
+  groups.push({ id: 'ref', label: PROOF_REF_LABEL, foot: PROOF_REF_FOOTNOTE, items: PROOF_REF });
   groups.push({ id: 'wp', label: PROOF_WP_LABEL, foot: PROOF_WP_FOOTNOTE, items: PROOF_WP });
   groups.push({ id: 'spike', label: PROOF_LABEL, foot: PROOF_FOOTNOTE, items: PROOF });
 } else if (variant === 'wp') {
   groups.push({ id: 'wp', label: PROOF_WP_LABEL, foot: PROOF_WP_FOOTNOTE, items: feat(PROOF_WP) });
 } else if (variant === 'both') {
+  groups.push({ id: 'ref', label: PROOF_REF_LABEL, foot: PROOF_REF_FOOTNOTE, items: feat(PROOF_REF) });
   groups.push({ id: 'wp', label: PROOF_WP_LABEL, foot: PROOF_WP_FOOTNOTE, items: feat(PROOF_WP) });
-  groups.push({ id: 'spike', label: PROOF_LABEL, foot: PROOF_FOOTNOTE, items: feat(PROOF) });
 } else {
   groups.push({ id: 'spike', label: PROOF_LABEL, foot: PROOF_FOOTNOTE, items: feat(PROOF) });
 }
@@ -56,6 +59,12 @@ const Heading = `h${headingLevel}` as 'h3';
           <li class="stat">
             <p class="value"><span class="num">{item.value}</span>{item.unit && <span class="unit"> {item.unit}</span>}</p>
             <p class="what">{item.label}</p>
+            {item.verdict && (
+              <p class:list={['verdict', `verdict-${item.verdict}`]}>
+                <Icon name={item.verdict === 'pass' ? 'circle-check' : 'x'} size="sm" />
+                {item.verdict === 'pass' ? 'Passes its budget' : 'Misses its budget'}
+              </p>
+            )}
             <p class="meaning">{item.meaning}</p>
             {item.source && <p class="src">{item.source}</p>}
           </li>
@@ -108,6 +117,9 @@ const Heading = `h${headingLevel}` as 'h3';
   }
   .unit { color: var(--text-secondary); font-size: var(--s3-text-sm); font-weight: 600; }
   .what { font-weight: 600; }
+  .verdict { display: inline-flex; align-items: center; gap: var(--space-1-5); font-size: var(--s3-text-sm); line-height: var(--s3-text-sm-line); font-weight: 600; }
+  .verdict-pass :global(.icon) { color: var(--success); }
+  .verdict-miss :global(.icon) { color: var(--warning); }
   .meaning { color: var(--text-secondary); font-size: var(--s3-text-sm); line-height: var(--s3-text-sm-line); }
   .src { margin-top: auto; padding-top: var(--space-1); color: var(--text-muted); font-family: var(--font-mono); font-size: var(--s3-text-xs); line-height: var(--s3-text-xs-line); }
   .foot { color: var(--text-muted); font-size: var(--s3-text-sm); line-height: var(--s3-text-sm-line); }

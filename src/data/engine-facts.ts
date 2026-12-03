@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Engineering facts for /how-it-works/. Source: docs/content-inventory.md §9 (which cites the main
 // repo's docs/01-architecture.md, ADRs, docs/milestones/M0-go-no-go.md and merge commits). Status is honest:
-// "built" means code and tests exist in the product repo as of origin/main e129848 (2026-11-26), not that you can install it.
-// Verified on Windows only (R34): macOS and Linux are deferred until those machines exist.
+// "built" means code and tests exist in the product repo as of origin/main c3262d17 (2026-12-03), not that you can install it.
+// The app is verified on Windows only (R34). The engine's crash harness and scripted agents also pass on macOS and Linux CI runners.
 
 export type FactStatus = 'built' | 'in-progress' | 'planned';
 
@@ -73,7 +73,7 @@ export const ENGINE_FACTS: EngineFact[] = [
     title: 'Every edit is undoable and invertible',
     body: 'Undo applies stored inverse patch ops (RFC 6902). A property harness runs random command sequences over every registered command and checks undo(apply(doc)) == doc.',
     status: 'built',
-    note: '115 commands and queries registered (43 on 23 November). Built in cutweave-commands and cutweave-ops.',
+    note: '204 commands and queries registered (115 on 26 November, 43 on 23 November). Built in cutweave-commands and cutweave-ops.',
     source: 'arch §5.2, ADR-0005',
     href: ARCH,
   },
@@ -91,10 +91,10 @@ export const ENGINE_FACTS: EngineFact[] = [
     id: 'locks',
     group: 'Commands',
     title: 'Soft locks while you drag',
-    body: 'An open gesture locks the items it touches. An agent’s edit to the same clip is refused with a retry hint, and edits to other clips go through.',
+    body: 'An open gesture locks the items it touches. An agent’s edit to the same clip is refused with who holds it and when to retry, and edits to other clips go through.',
     status: 'built',
-    note: 'Built in the engine. A gesture that goes idle for 30 s is rolled back. Retry semantics and on-screen lock feedback are WP-2A.12, not merged yet.',
-    source: 'arch §5.2, ADR-0017',
+    note: 'Built: the clip shows it is in use, the agent gets a retry time, and a gesture that goes idle for 30 s is rolled back (WP-2A.12).',
+    source: 'arch §5.2, ADR-0017, WP-2A.12',
     href: ARCH,
   },
   {
@@ -138,6 +138,16 @@ export const ENGINE_FACTS: EngineFact[] = [
     href: ARCH,
   },
   {
+    id: 'text',
+    group: 'Rendering',
+    title: 'Text from a distance-field atlas',
+    body: 'Glyphs are stored as multi-channel signed distance fields, so a title stays sharp at any size. Fill, outline, shadow, glow, gradient and a background box are drawn in one render pass.',
+    status: 'built',
+    note: 'Built in the engine, started early in Phase 3 (WP-3A.04, 3A.05), with shaping and layout that do not use cosmic-text (ADR-0048). There is no text tool in the editor yet (WP-3A.07).',
+    source: 'arch §8, ADR-0007, ADR-0048',
+    href: ARCH,
+  },
+  {
     id: 'seek',
     group: 'Rendering',
     title: 'Frame-exact seek in real media',
@@ -153,7 +163,7 @@ export const ENGINE_FACTS: EngineFact[] = [
     title: 'Proxies for heavy footage',
     body: 'Long-GOP H.264 or HEVC over 1920 px, footage over 60 fps and 10-bit HEVC get a light copy in the background. Scrubbing uses it, and paused frames, agent frames and exports use the original.',
     status: 'built',
-    note: 'Built (policy auto, all or off). Proxy-aware source selection in the UI, relinking and collect are WP-2F.02 to 2F.04, not merged.',
+    note: 'Built: policy auto, all or off, status badges in the bin, and a transport toggle that turns them off in the preview. Exports always use the original (WP-2F.01 to 2F.03).',
     source: 'ADR-0027, WP-2F.01',
     href: `${REPO}/docs/adr/0027-proxy-policy-in-the-project.md`,
   },
@@ -163,8 +173,8 @@ export const ENGINE_FACTS: EngineFact[] = [
     title: 'Preview and export share one pipeline',
     body: 'What you scrub is what you export.',
     status: 'built',
-    note: 'Built and tested: every exported frame is rendered like render.frame, a test checks the two are bit-identical before encoding, and transforms and blend modes render the same in preview and export (WP-2C.04). Audio fades, volume and pan mix the same in both (WP-2E.01).',
-    source: 'brief, principle 4, WP-1E.03, WP-2C.04',
+    note: 'Built and tested: every exported frame is rendered like render.frame, a test checks the two are bit-identical before encoding, and transforms and blend modes render the same in preview and export (WP-2C.04). Speed, fades, volume, pan, ducking and voice effects play the same in both.',
+    source: 'brief, principle 4, WP-1E.03, WP-2C.04, WP-2D.01, WP-2E.06',
     href: `${REPO}/docs/00-product-brief.md`,
   },
   {
@@ -183,8 +193,8 @@ export const ENGINE_FACTS: EngineFact[] = [
     title: 'Engine in its own process',
     body: 'A crash does not take the UI down. One Rust binary, cutweave, runs as GUI engine, MCP server, CLI or headless renderer.',
     status: 'built',
-    note: 'Built: the editor talks to the engine over a local WebSocket, and a supervisor restarts it and recovers from the journal. In the M1 gate, 20 engine kills and 20 whole-app kills lost and doubled no commands. Decoder and plugin crashes are not exercised yet.',
-    source: 'arch §2, ADR-0002, WP-1L.03',
+    note: 'Built: the editor talks to the engine over a local WebSocket, and a supervisor restarts it and recovers from the journal. In the M1 gate, 20 engine kills and 20 whole-app kills lost and doubled no commands. For M2, a harness killed the engine 20 times at ten crash points and lost nothing, on Windows, macOS and Linux runners. Crashes inside export and proxy jobs on real media are not in that run yet (#424).',
+    source: 'arch §2, ADR-0002, WP-1L.03, WP-2J.05',
     href: ARCH,
   },
   {
@@ -193,7 +203,7 @@ export const ENGINE_FACTS: EngineFact[] = [
     title: 'Crash-safe saves',
     body: 'Temp file, fsync, rename. Autosave after 2 s idle or every 30 s, with the last ten backups. A journal is replayed on restart.',
     status: 'built',
-    note: 'Built. A kill test stops a 500-operation session at 20 random points and checks that recovery matches, and the M1 gate restores the editor after 20 whole-app kills. Opening a project never drops unsaved work unasked (ADR-0029).',
+    note: 'Built. A kill test stops a 500-operation session at 20 random points and checks that recovery matches, and the M1 gate restores the editor after 20 whole-app kills. Opening a project never drops unsaved work unasked (ADR-0029), and a project file read from disk gets the same checks as an import (ADR-0058).',
     source: 'arch §17, ADR-0006',
     href: ARCH,
   },
@@ -213,8 +223,8 @@ export const ENGINE_FACTS: EngineFact[] = [
     title: 'Agents get frames, not screenshots',
     body: 'Image tools carry structured metadata: time, items visible, captions on screen.',
     status: 'built',
-    note: 'render_frame returns an image block to the agent (up to 1 MB, with a resource link for larger frames). The contact sheet, filmstrip and waveform images as MCP tools are WP-2I.02, not merged yet.',
-    source: 'arch §14, WP-1F.03, WP-1J.02',
+    note: 'Built: render_frame and render_contact_sheet return image blocks to the agent (up to 1 MB, with a resource link for larger ones), and filmstrips and waveforms come back as images too. Claude judged its M2 cuts from these.',
+    source: 'arch §14, WP-1J.02, WP-2I.02, ADR-0053',
     href: ARCH,
   },
   {
@@ -232,30 +242,38 @@ export const ENGINE_FACTS: EngineFact[] = [
 /** A measured result, with where it came from. */
 export interface Measured {
   text: string;
-  kind: 'wp' | 'spike';
+  /** ref = the formal M2 run on the reference machine; wp = a work package test; spike = a Phase 0 spike. */
+  kind: 'ref' | 'wp' | 'spike';
+  /** Against the target, for formal runs. */
+  verdict?: 'pass' | 'miss';
 }
 
-/** Performance budgets: targets enforced in CI on reference machines. Not all are measured yet. */
+/** Performance budgets (arch §19): targets enforced in CI on reference machines. */
 export interface Budget {
   what: string;
   target: string;
-  /** What has been measured so far, informally. Omitted where nothing has been. */
+  /** What has been measured. Omitted where nothing has been. */
   measured?: Measured;
 }
 
+/** Measured: docs/reviews/m2-exit.md section 2, a quiet ref-win-igpu (Windows, AMD integrated GPU), release build. */
 export const BUDGETS: Budget[] = [
-  { what: 'App start', target: '< 2.5 s', measured: { text: 'Engine alone, cold start 64 ms (WP-1I.04). Full engine with GPU about 1.0 s (WP-1I.05)', kind: 'wp' } },
-  { what: 'Open a 1-hour, 400-item project', target: '< 2 s' },
-  { what: 'Command round trip', target: 'p95 < 16 ms', measured: { text: 'p95 0.81 ms over WebSocket, debug build (WP-1I.02)', kind: 'wp' } },
-  { what: 'Scrub, proxy media', target: 'p95 < 80 ms', measured: { text: 'p95 49.5 ms (S1). A proxy scrubs at p95 1.8 ms (WP-2F.01)', kind: 'spike' } },
-  { what: 'Scrub, 4K long-GOP', target: 'p95 < 150 ms', measured: { text: 'Hardware decode p95 102 to 129 ms with a 1 s GOP, 518 to 768 ms with an 8 s GOP (S3). The CPU alone is 282 to 804 ms.', kind: 'spike' } },
-  { what: 'Timeline with 5,000 items', target: '≥ 55 fps', measured: { text: '60 fps, hit-test under 0.1 ms (WP-1M.05)', kind: 'wp' } },
-  { what: 'Audio/video sync', target: '< 40 ms; drift < 1 frame per 30 min' },
-  { what: '1080p H.264 export', target: '≥ 2× realtime', measured: { text: '3.0× with NVENC and 2.9× with AMF, debug build, loaded laptop (WP-1E.03b)', kind: 'wp' } },
-  { what: 'Idle memory', target: '< 1.5 GB' },
+  { what: 'App start', target: '< 2.5 s', measured: { text: '1.19 s', kind: 'ref', verdict: 'pass' } },
+  { what: 'Open a 1-hour, 400-item project', target: '< 2 s', measured: { text: '0.20 s in the app, 27 ms of it in the engine', kind: 'ref', verdict: 'pass' } },
+  { what: 'Command round trip', target: 'p95 < 16 ms', measured: { text: 'p95 12.7 ms in the app, 0.9 ms in the engine', kind: 'ref', verdict: 'pass' } },
+  { what: 'Scrub, proxy or intra-frame media', target: 'p95 < 80 ms', measured: { text: 'p95 21.7 ms', kind: 'ref', verdict: 'pass' } },
+  { what: 'Scrub, 4K long-GOP, hardware decode', target: 'p95 < 150 ms', measured: { text: 'p95 182 ms on 1-second GOPs, waived until M3 (#311). 730 ms on 8-second GOPs, which scrub through proxies', kind: 'ref', verdict: 'miss' } },
+  { what: 'Timeline with 5,000 items', target: '≥ 55 fps', measured: { text: '60 fps panning and zooming, frame p95 16.8 ms', kind: 'ref', verdict: 'pass' } },
+  { what: '1080p60 playback', target: '0 dropped frames over 60 s', measured: { text: '1,350 dropped in the median of three runs, 1,598 in the worst; waived until M3 (#311)', kind: 'ref', verdict: 'miss' } },
+  { what: 'Audio/video sync', target: '< 40 ms; drift < 1 frame per 30 min', measured: { text: 'p95 1.2 ms, worst 10.4 ms; no drift over 30 minutes', kind: 'ref', verdict: 'pass' } },
+  { what: '1080p H.264 export', target: '≥ 2× realtime', measured: { text: '2.98× real time', kind: 'ref', verdict: 'pass' } },
+  { what: 'Idle memory', target: '< 1.5 GB', measured: { text: '644 MB', kind: 'ref', verdict: 'pass' } },
 ];
 
-/** Results from tests in the real code, labelled "Measured in a work package test". GAP-09: replace with formal runs. */
+export const REF_FOOTNOTE =
+  'Formal run for the M2 exit, 3 December 2026: ref-win-igpu, an interim reference machine (a Windows laptop with an AMD Radeon integrated GPU), release build, nothing else running. macOS and Linux reference runs are waived until those machines exist.';
+
+/** Results from tests in the real code, labelled "Measured in a work package test". Informal; the formal M2 run is BUDGETS. */
 export interface WpResult {
   wp: string;
   result: string;
@@ -276,7 +294,7 @@ export const WP_RESULTS: WpResult[] = [
   },
   {
     wp: 'WP-2F.01 proxies',
-    result: 'Proxies generate at 2.0 to 3.3× realtime on 4K sources, resume after a hard kill, and map 502 of 502 variable-frame-rate frames. Scrubbing a proxy: p95 1.8 ms.',
+    result: 'Proxies generate at 2.0 to 3.3× realtime on 4K sources, resume after a hard kill, and map 502 of 502 variable-frame-rate frames. Scrubbing a proxy in that test: p95 1.8 ms.',
   },
   {
     wp: 'WP-1B.03 document actor',
@@ -312,7 +330,7 @@ export const WP_RESULTS: WpResult[] = [
   },
   {
     wp: 'WP-1J.01 MCP, at its merge',
-    result: '/mcp listed 18 tools in about 3.6k tokens (gate then: 19 tools, 5k; the Phase 2 gate is 36 tools, 8k). /mcp/minimal lists 9 tools in about 1.2k tokens (budget: 12 tools, 3k).',
+    result: '/mcp listed 18 tools in about 3.6k tokens (gate then: 19 tools, 5k). /mcp/minimal listed 9 tools in about 1.2k tokens (budget: 12 tools, 3k). The lists have grown since, under budgets set in ADR-0039 and ADR-0053.',
   },
   {
     wp: 'WP-1L.03 supervision',
@@ -322,7 +340,7 @@ export const WP_RESULTS: WpResult[] = [
 
 export const WP_FOOTNOTE = 'Informal, one dev machine. Formal runs pending.';
 
-/** Spike results, labelled "Measured in a spike". GAP-09: replace with formal runs. */
+/** Spike results, labelled "Measured in a spike". GAP-09: kept as the Phase 0 record; the formal M2 run is BUDGETS. */
 export interface SpikeResult {
   spike: string;
   result: string;

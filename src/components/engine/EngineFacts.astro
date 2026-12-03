@@ -4,14 +4,14 @@
  * EngineFacts: engineering facts with status and source, performance budgets (targets) beside what has been
  * measured so far, numbers measured in work-package tests ("Measured in a work package test") and spike
  * measurements ("Measured in a spike"). Data: src/data/engine-facts.ts (docs/content-inventory.md §9).
- * GAP-09: all measured numbers are informal; replace with formal runs when reference hardware exists.
+ * GAP-09 (partly closed): the budget column is the formal M2 run on one Windows reference machine; the other numbers are informal.
  * Props: none.
  */
 import '../../styles/area-s2.css';
 import '../../styles/area-progress.css';
 import StatusChip from '../ui/StatusChip.astro';
 import Icon from '../ui/Icon.astro';
-import { ENGINE_FACTS, FACT_GROUPS, BUDGETS, WP_RESULTS, WP_FOOTNOTE, SPIKE_RESULTS, SPIKE_FOOTNOTE } from '../../data/engine-facts';
+import { ENGINE_FACTS, FACT_GROUPS, BUDGETS, REF_FOOTNOTE, WP_RESULTS, WP_FOOTNOTE, SPIKE_RESULTS, SPIKE_FOOTNOTE } from '../../data/engine-facts';
 ---
 <div class="facts">
   {FACT_GROUPS.map((g, gi) => (
@@ -34,12 +34,12 @@ import { ENGINE_FACTS, FACT_GROUPS, BUDGETS, WP_RESULTS, WP_FOOTNOTE, SPIKE_RESU
   ))}
 
   <section aria-labelledby="budgets">
-    <h3 id="budgets" class="group">Performance budgets <span class="tag">Targets</span></h3>
-    <p class="blurb">Budgets are features: each is benchmarked in CI on reference machines. The target column is a target. The measured column is what has been seen so far, informally, and many rows have nothing yet.</p>
+    <h3 id="budgets" class="group">Performance budgets <span class="tag">Measured on the reference machine</span></h3>
+    <p class="blurb">Budgets are features: each is benchmarked in CI on reference machines. The measured column is the formal run for the M2 exit. Eight pass and two miss, and the misses are waived until the M3 exit.</p>
     <div class="table-wrap">
       <table>
         <caption class="sr-only">Performance budgets</caption>
-        <thead><tr><th scope="col">What</th><th scope="col">Target</th><th scope="col">Measured so far</th></tr></thead>
+        <thead><tr><th scope="col">What</th><th scope="col">Target</th><th scope="col">Measured</th></tr></thead>
         <tbody>
           {BUDGETS.map((b) => (
             <tr>
@@ -48,8 +48,9 @@ import { ENGINE_FACTS, FACT_GROUPS, BUDGETS, WP_RESULTS, WP_FOOTNOTE, SPIKE_RESU
               <td>
                 {b.measured ? (
                   <>
+                    {b.measured.verdict && <strong class:list={['verdict', `verdict-${b.measured.verdict}`]}>{b.measured.verdict === 'pass' ? 'Pass' : 'Miss'}</strong>}{' '}
                     <span>{b.measured.text}</span>{' '}
-                    <span class="kind">{b.measured.kind === 'wp' ? 'Work package test' : 'Spike'}</span>
+                    <span class="kind">{b.measured.kind === 'ref' ? 'Reference machine' : b.measured.kind === 'wp' ? 'Work package test' : 'Spike'}</span>
                   </>
                 ) : (
                   <span class="none">Not measured yet</span>
@@ -60,11 +61,12 @@ import { ENGINE_FACTS, FACT_GROUPS, BUDGETS, WP_RESULTS, WP_FOOTNOTE, SPIKE_RESU
         </tbody>
       </table>
     </div>
+    <p class="foot">{REF_FOOTNOTE}</p>
   </section>
 
   <section aria-labelledby="wp-results">
     <h3 id="wp-results" class="group">In the real code <span class="tag">Measured in a work package test</span></h3>
-    {/* GAP-09: informal numbers from merge and commit messages. Replace with formal runs on the reference machines. */}
+    {/* GAP-09: informal numbers from merge and commit messages. The formal M2 run is the budget table above. */}
     <div class="table-wrap">
       <table>
         <caption class="sr-only">Results from work-package tests since Phase 0</caption>
@@ -79,7 +81,7 @@ import { ENGINE_FACTS, FACT_GROUPS, BUDGETS, WP_RESULTS, WP_FOOTNOTE, SPIKE_RESU
 
   <section aria-labelledby="spikes">
     <h3 id="spikes" class="group">Phase 0 spike numbers <span class="tag">Measured in a spike</span></h3>
-    {/* GAP-09: informal numbers. Replace with formal runs on the reference machines. */}
+    {/* GAP-09: informal spike numbers, kept as the Phase 0 record. */}
     <div class="table-wrap">
       <table>
         <caption class="sr-only">Results from Phase 0 spikes</caption>
@@ -142,6 +144,8 @@ import { ENGINE_FACTS, FACT_GROUPS, BUDGETS, WP_RESULTS, WP_FOOTNOTE, SPIKE_RESU
   td { color: var(--text-secondary); }
   .mono { font-family: var(--font-mono); font-size: var(--mono-small); color: var(--text-primary); }
   .foot { margin-top: var(--space-3); color: var(--text-secondary); font-size: 14px; }
+  .verdict { font-weight: 650; }
+  .verdict-miss { text-decoration: underline; text-decoration-color: var(--warning); text-underline-offset: var(--space-0-5); }
   .kind {
     padding: 0 var(--space-1-5);
     border: var(--border-thin) dashed var(--border-control);
