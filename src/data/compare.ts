@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Comparison rows. Source: docs/content-inventory.md section 4 (derived from docs/03-feature-parity.md in the main repo).
 // CapCut statements are limited to what the inventory lists. The Cutweave column is the 1.0 plan, not what exists;
-// each cell's status is as of product origin/main e129848 (2026-11-26). Built means code and tests exist, on Windows, not that you can install it.
+// each cell's status is as of product origin/main c3262d17 (2026-12-03). Built means code and tests exist, on Windows, not that you can install it.
 
 export type CellStatus = 'built' | 'in-progress' | 'planned' | 'later' | 'not-planned';
 
@@ -34,8 +34,8 @@ export interface CompareRow {
   teaser?: boolean;
 }
 
-export const AS_OF = '26 November 2026';
-export const AS_OF_ISO = '2026-11-26';
+export const AS_OF = '3 December 2026';
+export const AS_OF_ISO = '2026-12-03';
 
 export const GROUPS: { id: GroupId; title: string }[] = [
   { id: 'ownership', title: 'Ownership and privacy' },
@@ -57,41 +57,43 @@ export const ROWS: CompareRow[] = [
   { id: 'watermark', group: 'ownership', topic: 'Export watermark', capcut: 'Yes, on some paths', teaser: true,
     cutweave: { status: 'built', label: 'Built · Windows only', text: 'None. The M1 export is a plain MP4 with nothing of ours in it, and there is no paid tier to gate anything behind.' } },
   { id: 'resolution', group: 'ownership', topic: 'Export resolution limits', capcut: 'Tier-gated',
-    cutweave: { status: 'in-progress', phase: 'P2', text: 'No gating. 1080p H.264 export works and a built-in preset pack exists. Higher resolutions, HEVC, AV1 and ProRes are planned.' } },
+    cutweave: { status: 'built', label: 'Built · Windows only', text: 'No gating. H.264, HEVC, AV1 and ProRes at the sequence’s own size, with platform presets and a background queue.' } },
   { id: 'offline', group: 'ownership', topic: 'Offline use', capcut: 'Needs an account and internet for AI',
     cutweave: { status: 'planned', phase: 'P5', text: 'Local-first. Local AI arrives as a plugin.' } },
   { id: 'format', group: 'ownership', topic: 'Project format', capcut: 'Proprietary draft',
-    cutweave: { status: 'built', text: 'Open JSON folder, with atomic save, a journal, rotating backups and media folders. Save, open and recent projects work in the editor. OpenTimelineIO import and export is planned for P6.' } },
+    cutweave: { status: 'built', text: 'Open JSON folder, with atomic save, a journal, rotating backups and media folders. Relink, collect files and archive work in the editor. OpenTimelineIO import and export is planned for P6.' } },
   { id: 'crash', group: 'ownership', topic: 'Crash safety', capcut: 'Local drafts',
-    cutweave: { status: 'built', label: 'Built · Windows only', text: 'A journal replayed after a crash, autosave, rotating backups, an engine that restarts itself and a restore dialog. In the M1 test, 40 forced crashes lost and doubled no commands.' } },
+    cutweave: { status: 'built', label: 'Built · Windows only', text: 'A journal replayed after a crash, autosave, rotating backups, an engine that restarts itself and a restore dialog. In the M1 test, 40 forced crashes lost and doubled no commands. For M2, 20 of 20 engine crashes lost nothing on Windows, macOS and Linux runners.' } },
   { id: 'cloud', group: 'ownership', topic: 'Cloud storage and team spaces', capcut: 'Yes',
     cutweave: { status: 'not-planned', text: 'Deliberately not offered. Use any synced folder. Collaboration is a later question.' } },
 
   // Editing
   { id: 'basic-cut', group: 'editing', topic: 'Import, trim, split and export a video', capcut: 'Yes', teaser: true,
-    cutweave: { status: 'built', label: 'Built · Windows only', text: 'Yes, in the editor in the repo: import real clips, place, trim and split them, and export a 1080p MP4. In the M1 test an agent made the same cut and the two files were byte-identical. You run it from source.' } },
+    cutweave: { status: 'built', label: 'Built · Windows only', text: 'Yes, in the editor in the repo, and much more: a whole multi-track edit through to export. In the M1 test an agent made the same cut as the editor and the two files were byte-identical. You run it from source.' } },
   { id: 'multitrack', group: 'editing', topic: 'Multi-track, magnetic main track, snapping', capcut: 'Yes',
-    cutweave: { status: 'in-progress', phase: 'P2', text: 'Tracks and snapping work. Insert, overwrite, lift, extract and ripple delete are built as commands, and linked clips and groups move together. The magnetic-track tools and a faster timeline are not merged.' } },
+    cutweave: { status: 'built', label: 'Built · Windows only', text: 'Unlimited tracks, a magnetic main track, snapping to the playhead, edges and markers, and linked clips that move together. The timeline stays at 60 fps with 5,000 clips.' } },
   { id: 'ripple', group: 'editing', topic: 'Ripple, roll, slip, slide', capcut: 'Partial',
-    cutweave: { status: 'in-progress', phase: 'P2', text: 'Built as commands, clamped at media and neighbours, one undo each. The toolbar tools for them are not in the editor yet.' } },
+    cutweave: { status: 'built', label: 'Built · Windows only', text: 'All four, plus razor and select, in the timeline tool bar. Clamped at media and neighbours, one undo each.' } },
   { id: 'keyframes', group: 'editing', topic: 'Keyframes and graph editor', capcut: 'Yes',
-    cutweave: { status: 'in-progress', phase: 'P2', text: 'Keyframes with every easing exist, and the inspector shows keyframe diamonds. Position, scale, rotation, crop, opacity and blend modes render. The timeline lanes and the graph editor are not merged.' } },
+    cutweave: { status: 'built', label: 'Built · Windows only', text: 'Keyframes with every easing, lanes and a curve editor on the timeline, and a bezier graph editor panel. Position, scale, rotation, crop, opacity and blend modes render.' } },
   { id: 'sequences', group: 'editing', topic: 'Several sequences and aspect ratios', capcut: 'Not compared',
-    cutweave: { status: 'built', label: 'Built · engine', text: 'Several sequences per project, with aspect presets and frame-rate presets that reframe and retime the timeline. The tabs and the sequence dialog are not merged.' } },
+    cutweave: { status: 'built', label: 'Built · Windows only', text: 'Several sequences per project in tabs, with aspect and frame-rate presets, an aspect switcher, and a color, blur or image fill behind a vertical frame.' } },
   { id: 'compound', group: 'editing', topic: 'Compound clips', capcut: 'Yes',
-    cutweave: { status: 'planned', phase: 'P2', text: 'Yes, as nested sequences.' } },
+    cutweave: { status: 'built', label: 'Built · Windows only', text: 'Yes, as nested sequences you can enter, trim inside and break apart.' } },
   { id: 'speed', group: 'editing', topic: 'Speed, reverse, freeze frame', capcut: 'Yes',
-    cutweave: { status: 'planned', phase: 'P2', text: 'Constant speed, reverse and freeze frame, with pitch-preserving audio.' } },
-  { id: 'audio-basics', group: 'editing', topic: 'Audio fades, volume and pan', capcut: 'Yes',
-    cutweave: { status: 'built', label: 'Built · Windows only', text: 'Fades with four curves and keyframed volume and pan, mixed the same in preview and export. Buses, a limiter, loudness and ducking are planned.' } },
+    cutweave: { status: 'built', label: 'Built · Windows only', text: 'Constant speed, reverse and freeze frame, with pitch-preserving audio. Speed curves are planned for P4.' } },
+  { id: 'audio-basics', group: 'editing', topic: 'Audio: fades, mixing, loudness, voiceover', capcut: 'Yes',
+    cutweave: { status: 'built', label: 'Built · Windows only', text: 'Fades and keyframed volume and pan, a mixer with a limiter, loudness normalization, auto-ducking, voiceover recording and six voice effects, the same in preview and export.' } },
   { id: 'proxies', group: 'editing', topic: 'Proxies for heavy footage', capcut: 'Not compared',
-    cutweave: { status: 'built', label: 'Built · Windows only', text: 'Made in the background for 4K and long-GOP footage, used for scrubbing, with exports from the original.' } },
+    cutweave: { status: 'built', label: 'Built · Windows only', text: 'Made in the background for 4K and long-GOP footage and used by the preview. Exports always use the original.' } },
   { id: 'undo', group: 'editing', topic: 'Undo, history and shortcuts', capcut: 'Not compared',
     cutweave: { status: 'built', label: 'Built · Windows only', text: 'A History panel lists every undo step and who made it, there is a command palette on Ctrl+K, and a shortcut editor with NLE and CapCut presets. Some CapCut bindings are marked unverified.' } },
   { id: 'multicam', group: 'editing', topic: 'Multicam', capcut: 'Pro',
     cutweave: { status: 'later', text: 'After 1.0.' } },
 
   // Captions and text
+  { id: 'titles', group: 'captions', topic: 'Titles and text', capcut: 'Yes',
+    cutweave: { status: 'in-progress', phase: 'P3', text: 'Text items, fonts, shaping and a render pass with outline, shadow, glow and gradient are in the engine. The text tool in the editor is not built.' } },
   { id: 'captions', group: 'captions', topic: 'Auto captions', capcut: 'Yes (account, and credits for some)',
     cutweave: { status: 'planned', phase: 'P3', text: 'Cloud or local whisper.cpp, offline-capable and free.' } },
   { id: 'caption-styles', group: 'captions', topic: 'Caption styles, karaoke, keyword highlight', capcut: 'Large library',
@@ -131,7 +133,7 @@ export const ROWS: CompareRow[] = [
 
   // Agents and automation
   { id: 'mcp', group: 'agents', topic: 'Drive it from an external agent', capcut: 'One ChatGPT plugin', teaser: true,
-    cutweave: { status: 'built', label: 'Built · tested on Windows', text: 'Full MCP: tools come from the command registry, and one execute tool reaches every command. HTTP and stdio both work. An agent gets a rendered frame, starts an export and sets checkpoints. The M1 test ran a scripted agent end to end, headless.' } },
+    cutweave: { status: 'built', label: 'Built · tested on Windows', text: 'Full MCP: tools come from the command registry, and one execute tool reaches every command. An agent sees rendered frames and contact sheets. For M2, Claude made a 10-minute YouTube video and a 9:16 short through MCP alone.' } },
   { id: 'cli', group: 'agents', topic: 'Headless and command-line rendering', capcut: 'None',
     cutweave: { status: 'built', label: 'Built · tested on Windows', text: 'The cutweave command line runs commands and queries from scripts, and cutweave render renders a frame from a saved project. A headless MCP session can export.' } },
 
@@ -141,9 +143,9 @@ export const ROWS: CompareRow[] = [
 
   // Platforms and publishing
   { id: 'maturity', group: 'platforms', topic: 'Maturity', capcut: 'A finished, polished product',
-    cutweave: { status: 'in-progress', text: 'Pre-alpha. No download yet. Phase 2 of 7.' } },
+    cutweave: { status: 'in-progress', text: 'Pre-alpha. No download yet. Phase 3 of 7, which ends at the public alpha.' } },
   { id: 'platforms', group: 'platforms', topic: 'Platforms', capcut: 'Windows, Mac, mobile and web', teaser: true,
-    cutweave: { status: 'planned', phase: 'P3', text: 'Windows, macOS and Linux desktop. Unsigned alpha builds in P3, signed installers in P7.' } },
+    cutweave: { status: 'planned', phase: 'P3', text: 'Windows, macOS and Linux desktop. The app is verified on Windows; the engine’s crash and agent tests also pass on macOS and Linux runners. Unsigned alpha builds in P3, signed installers in P7.' } },
   { id: 'mobile', group: 'platforms', topic: 'Mobile app, AI avatars, face and AR effects, beauty', capcut: 'Yes',
     cutweave: { status: 'later', text: 'Not in 1.0.' } },
   { id: 'upload', group: 'platforms', topic: 'Direct upload', capcut: 'Yes',
@@ -151,24 +153,24 @@ export const ROWS: CompareRow[] = [
 ];
 
 export const CAPCUT_BETTER: { title: string; text: string }[] = [
-  { title: 'It is a finished app', text: 'CapCut ships on desktop, mobile and web today. Cutweave is a pre-alpha project with nothing to download, and it has only been run on Windows.' },
+  { title: 'It is a finished app', text: 'CapCut ships on desktop, mobile and web today. Cutweave is a pre-alpha project with nothing to download, and the app has only been verified on Windows.' },
   { title: 'A far larger library', text: 'CapCut has hundreds of effects and a large template marketplace. Cutweave plans fewer, and plugins to close the gap over time.' },
   { title: 'Generation is bundled', text: 'CapCut includes AI generation in the app. Cutweave will ask you to bring your own provider keys.' },
-  { title: 'Polish', text: 'CapCut is a finished product. Cutweave can import, cut and export real video in the repo today, and Phase 2 is still building the tools a whole edit needs.' },
+  { title: 'Polish', text: 'CapCut is a finished product. Cutweave can make a whole edit in the repo today, but captions and the text tool are still to come, and 1080p60 playback drops frames on an integrated GPU.' },
 ];
 
 export const DIFFERENCES: { title: string; text: string; status: CellStatus; phase?: string; statusLabel?: string }[] = [
-  { title: 'No account, no watermark', text: 'You open the app and edit. Exports carry nothing of ours. There is no account system to build. Export works and carries nothing of ours.', status: 'built', statusLabel: 'Built · Windows only' },
+  { title: 'No account, no watermark', text: 'You open the app and edit. There is no account system, and exports carry nothing of ours.', status: 'built', statusLabel: 'Built · Windows only' },
   { title: 'An open project format', text: 'A folder with a JSON document, a journal and backups, documented so other tools can read it.', status: 'built', statusLabel: 'Built · format' },
   { title: 'Your keys instead of credits', text: 'You pay providers directly. The cost is shown before anything runs.', status: 'planned', phase: 'P5' },
-  { title: 'MCP first', text: 'Every command is a tool, so an agent you already use can edit the same timeline you do. Frames and export are in it, and a scripted agent matched a hand edit byte for byte.', status: 'built', statusLabel: 'Built · tested on Windows' },
+  { title: 'MCP first', text: 'Every command is a tool, so an agent you already use can edit the same timeline you do. Claude made two whole edits this way, and a scripted agent matched a hand edit byte for byte.', status: 'built', statusLabel: 'Built · tested on Windows' },
   { title: 'Plugins at every layer', text: 'Data packs, GPU effects, compositions, WASM and UI panels. Built-in features use the same interfaces.', status: 'planned', phase: 'P6' },
   { title: 'Undo per actor', text: 'You can undo the agent’s last change without touching yours, and the History panel shows who made each step. The journal can be replayed after a crash.', status: 'built', statusLabel: 'Built · Windows only' },
   { title: 'A headless CLI', text: 'Run commands, render a frame or export from a script or a server with the same binary as the editor.', status: 'built', statusLabel: 'Built · tested on Windows' },
 ];
 
 export const NOT_YET: { title: string; text: string }[] = [
-  { title: 'Anyone who needs a working editor today', text: 'There is no installer, and Cutweave is only run on Windows. Several editing tools, such as speed, compound clips and the export queue, are still to come. Use CapCut, Kdenlive or Shotcut for real work.' },
+  { title: 'Anyone who needs a working editor today', text: 'There is no installer, and the app is only verified on Windows. Captions, titles in the editor and transcript editing are still to come. Use CapCut, Kdenlive or Shotcut for real work.' },
   { title: 'People who edit on a phone', text: 'A mobile app is not in 1.0.' },
   { title: 'People who rely on the template marketplace', text: 'Cutweave plans at least 30 first-party templates. That is not a marketplace.' },
   { title: 'Teams that need cloud collaboration', text: 'Cloud storage and team spaces are deliberately not offered. Real-time collaboration is a later question.' },

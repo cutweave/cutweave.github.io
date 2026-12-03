@@ -1,6 +1,6 @@
 ---
 // SPDX-License-Identifier: GPL-3.0-or-later
-// /compare/: an honest CapCut comparison. Facts come from docs/content-inventory.md section 4. Cutweave cells are as of product origin/main e129848 (2026-11-26).
+// /compare/: an honest CapCut comparison. Facts come from docs/content-inventory.md section 4. Cutweave cells are as of product origin/main c3262d17 (2026-12-03).
 import '../../styles/area-s3.css';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Container from '../../components/ui/Container.astro';
@@ -28,7 +28,7 @@ const chipFor = (d: (typeof DIFFERENCES)[number]): { status: 'built' | 'in-progr
         <p class="eyebrow">Compare</p>
         <h1>Cutweave and CapCut, honestly</h1>
         <p class="lede">
-          CapCut is a finished product. Cutweave is a pre-alpha project whose core works and whose editor is still being built. This page says where each one stands,
+          CapCut is a finished product. Cutweave is a pre-alpha project whose core editor works and whose captions, text tools and installers are still being built. This page says where each one stands,
           so you can decide for yourself.
         </p>
         <p class="stamp">
@@ -58,7 +58,7 @@ const chipFor = (d: (typeof DIFFERENCES)[number]): { status: 'built' | 'in-progr
   <Section id="table" tone="raised" eyebrow="Side by side" title="The comparison" lede="Grouped by what you care about. Cutweave cells show where each item stands: built, in progress, planned with a phase, later, or not planned.">
     <CompareTable headingLevel={3} />
     <p class="foot">
-      Phases (P0 to P7) and milestones (M1 is done, M2 is next) are on the <a href="/roadmap/">roadmap</a>. The plan is public in the{' '}
+      Phases (P0 to P7) and milestones (M1 and M2 are done; M3, the public alpha, is next) are on the <a href="/roadmap/">roadmap</a>. The plan is public in the{' '}
       <a href={LINKS.docs}>docs folder</a>, and dates are rough.
     </p>
   </Section>
